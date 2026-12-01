@@ -1,6 +1,7 @@
 import { ArrowLeft, Copy, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '../../../../components/ui/button'
+import { LogoutButton } from '../../../auth/logout-button'
 
 /** sem `settings`, o botão aparece desligado: é o caso de quando a ficha ainda está carregando */
 export function AppBar({ settings }: { settings?: ReactNode }) {
@@ -15,6 +16,7 @@ export function AppBar({ settings }: { settings?: ReactNode }) {
           Configurações da ficha
         </Button>
       )}
+      <LogoutButton />
     </header>
   )
 }

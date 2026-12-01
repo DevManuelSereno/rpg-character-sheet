@@ -90,6 +90,17 @@ Ficha digital de D&D 5e (2014 + 2024) para uso pessoal, substituindo o PDF edit�
 
 ## Próximos passos (volátil)
 
+0. **Fase 6 iniciada em 2026-12-01** a pedido do Manuel (`docs/plano-fase-6.md`): Supabase só na nuvem, login por
+   e-mail e senha, variáveis no `.env` (não `.env.local`), `.env.example` só com nomes. Manuel é novo no
+   Supabase: ir devagar, explicando cada passo. 6.1 e 6.2 feitas (projeto no Ohio/us-east-2,
+   cadastro público desligado, usuário criado, pacotes `supabase-js` 2.119.0 e `ssr` 0.12.7, `.env` válido).
+   6.3 feita (510 testes): `src/lib/supabase/` (config, client, server, session) e `src/proxy.ts`; o proxy só renova
+   a sessão, a proteção das rotas é o 6.5. 6.4 feita (514 testes): `/login`, `signIn`/`signOut` em
+   `src/modules/auth/`, botão "Sair" na barra da ficha; login e saída testados pelo Manuel com a conta real.
+   6.5 feita (518 testes, build ok): sem sessão tudo vai a `/login`, com sessão `/login` vai à ficha (`access.ts`,
+   `session.ts`, `requireSession` nas páginas); testada pelo Manuel. 6.6 feita: CLI 3.2.0 via `pnpm supabase`, `supabase/`
+   com a migration `baseline` aplicada no projeto (`db push --remote`). Etapa atual: 6.7 (Vercel), só com o ok.
+
 1. Pergunta aberta: adotar Drizzle? O Manuel pediu análise sem concordar por concordar (2026-12-01). Parecer:
    não é necessário no MVP; nunca substituiria o Zod do `sheet_data`. No pós-MVP, o uso que o Manuel quer (ter
    os dados do 5eTools à mão, talvez sem armazenar) **também não pede ORM**: arquivos JSON em local privado ou
