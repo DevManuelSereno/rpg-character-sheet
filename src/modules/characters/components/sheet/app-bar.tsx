@@ -1,12 +1,20 @@
 import { ArrowLeft, Copy, Settings, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Button } from '../../../../components/ui/button'
 
-export function AppBar() {
+/** sem `settings`, o botão aparece desligado: é o caso de quando a ficha ainda está carregando */
+export function AppBar({ settings }: { settings?: ReactNode }) {
   return (
     <header className="flex items-center gap-3 border-b border-border bg-surface px-6 py-2">
       <Soon icon={ArrowLeft} label="Personagens" />
       <span className="flex-1" />
       <Soon icon={Copy} label="Duplicar" />
-      <Soon icon={Settings} label="Configurações da ficha" />
+      {settings ?? (
+        <Button variant="ghost" disabled>
+          <Settings className="size-4" aria-hidden="true" />
+          Configurações da ficha
+        </Button>
+      )}
     </header>
   )
 }

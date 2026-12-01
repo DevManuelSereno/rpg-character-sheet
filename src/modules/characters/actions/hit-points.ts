@@ -10,6 +10,12 @@ const withHp = (sheet: CharacterSheet, hp: Partial<HitPoints>): CharacterSheet =
   combat: { ...sheet.combat, hp: { ...sheet.combat.hp, ...hp } },
 })
 
+/** quem sai de zero zera as salvaguardas contra a morte */
+function afterRegaining(before: CharacterSheet, after: CharacterSheet): CharacterSheet {
+  if (before.combat.hp.current > 0 || after.combat.hp.current === 0) return after
+  return { ...after, combat: { ...after.combat, deathSaves: { successes: 0, failures: 0 } } }
+}
+
 /** os pontos temporários absorvem o dano primeiro */
 export function applyDamage(sheet: CharacterSheet, amount: number): CharacterSheet {
   const { current, temp } = sheet.combat.hp
@@ -22,9 +28,23 @@ export function applyHealing(sheet: CharacterSheet, amount: number): CharacterSh
   const { current, max } = sheet.combat.hp
   // curar nunca reduz quem já está acima do máximo
   const healed = Math.max(current, Math.min(current + whole(amount), max))
-  const next = withHp(sheet, { current: healed })
-  if (current > 0 || healed === 0) return next
-  return { ...next, combat: { ...next.combat, deathSaves: { successes: 0, failures: 0 } } }
+  return afterRegaining(sheet, withHp(sheet, { current: healed }))
+}
+
+/** até onde o atual digitado pode ir; null sem PV máximo definido */
+export const currentHpCeiling = ({ current, max }: HitPoints): number | null =>
+  max > 0 ? Math.max(max, current) : null
+
+/** o atual digitado direto: não passa pelos temporários */
+export function setCurrentHp(sheet: CharacterSheet, amount: number): CharacterSheet {
+  const ceiling = currentHpCeiling(sheet.combat.hp)
+  const current = ceiling === null ? whole(amount) : Math.min(whole(amount), ceiling)
+  return afterRegaining(sheet, withHp(sheet, { current }))
+}
+
+export function setDeathSaves(sheet: CharacterSheet, successes: number, failures: number): CharacterSheet {
+  const deathSaves = { successes: Math.min(3, whole(successes)), failures: Math.min(3, whole(failures)) }
+  return { ...sheet, combat: { ...sheet.combat, deathSaves } }
 }
 
 /** substitui o valor anterior: qual dos dois manter é escolha de quem joga */

@@ -21,7 +21,8 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
 
   return (
     <>
-      <div role="tablist" aria-label={label} className="flex flex-wrap gap-1 border-b border-border px-3">
+      {/* abaixo de 1280 px o recuo encolhe, para as seis abas caberem numa linha */}
+      <div role="tablist" aria-label={label} className="flex flex-wrap gap-1 border-b border-border px-2 xl:px-3">
         {tabs.map((tab, index) => (
           <button
             key={tab.id}
@@ -36,7 +37,7 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
             tabIndex={index === selected ? 0 : -1}
             onClick={() => setSelected(index)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className="relative px-3 pt-2 pb-2.5 font-display text-short text-text-muted transition-colors hover:text-text aria-selected:text-title aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-px aria-selected:after:h-[3px] aria-selected:after:bg-accent aria-selected:after:[clip-path:polygon(4px_0,calc(100%-4px)_0,100%_100%,0_100%)] aria-selected:after:content-['']"
+            className="relative px-2 pt-2 pb-2.5 xl:px-3 font-display text-short text-text-muted transition-colors hover:text-text aria-selected:text-title aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:-bottom-px aria-selected:after:h-[3px] aria-selected:after:bg-accent aria-selected:after:[clip-path:polygon(4px_0,calc(100%-4px)_0,100%_100%,0_100%)] aria-selected:after:content-['']"
           >
             {tab.label}
           </button>

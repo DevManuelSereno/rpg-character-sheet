@@ -4,6 +4,8 @@ import { formatModifier } from '../../calc/units'
 import { ABILITY_LABELS, PROFICIENCY_LABELS } from '../../labels'
 import { ABILITIES } from '../../schema/common'
 import type { CharacterSheet } from '../../schema/sheet'
+import { AbilityDialog } from '../adjust/ability-dialog'
+import { AdjustButton } from '../adjust/adjust-button'
 import { DerivedValue, OverrideNote } from '../sheet/derived-value'
 
 export function AbilityMedallions({ sheet }: { sheet: CharacterSheet }) {
@@ -16,7 +18,13 @@ export function AbilityMedallions({ sheet }: { sheet: CharacterSheet }) {
         return (
           // o fundo de 1 px à mostra faz a borda: `border` seria cortada junto com os cantos
           <li key={ability} className="clip-octagon min-w-0 bg-border p-px">
-            <div className="clip-octagon flex h-full flex-col items-center gap-1 bg-linear-to-b from-row-hover to-surface-sunken px-1 py-4 text-center">
+            <div className="clip-octagon relative flex h-full flex-col items-center gap-1 bg-linear-to-b from-row-hover to-surface-sunken px-1 pt-7 pb-4 text-center">
+              {/* recuada do canto, que o octógono corta */}
+              <AdjustButton
+                label={`Ajustar ${ABILITY_LABELS[ability].name}`}
+                className="absolute top-1 right-3"
+                dialog={(close) => <AbilityDialog ability={ability} onClose={close} />}
+              />
               <p className="font-display text-short text-title">{ABILITY_LABELS[ability].name}</p>
               <p className="text-num-lg">{formatModifier(abilityModifier(score.value))}</p>
               <p className="text-label text-text-muted">

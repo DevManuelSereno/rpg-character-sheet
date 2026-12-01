@@ -1,6 +1,5 @@
-import { SheetScreen } from '../modules/characters/components/sheet/sheet-screen'
-import { demoSheet } from '../modules/characters/fixtures/demo'
+import { SheetApp } from '../modules/characters/components/sheet/sheet-app'
 
 export default function Page() {
-  return <SheetScreen sheet={demoSheet()} />
+  return <SheetApp />
 }

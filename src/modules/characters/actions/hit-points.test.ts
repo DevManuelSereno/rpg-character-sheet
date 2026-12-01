@@ -1,7 +1,16 @@
 import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import { parseSheet, type CharacterSheet } from '../schema/sheet'
-import { applyDamage, applyHealing, setHitDiceTotal, setMaxHp, setTemporaryHp } from './hit-points'
+import {
+  applyDamage,
+  applyHealing,
+  currentHpCeiling,
+  setCurrentHp,
+  setDeathSaves,
+  setHitDiceTotal,
+  setMaxHp,
+  setTemporaryHp,
+} from './hit-points'
 
 function withHp(current: number, max = 24, temp = 0): CharacterSheet {
   const sheet = zumber()
@@ -22,6 +31,44 @@ describe('dano', () => {
 
   test('não deixa os pontos de vida abaixo de zero', () => {
     expect(applyDamage(zumber(), 999).combat.hp.current).toBe(0)
+  })
+})
+
+describe('salvaguardas contra a morte', () => {
+  test('ficam entre 0 e 3', () => {
+    expect(setDeathSaves(dying(), 5, -1).combat.deathSaves).toEqual({ successes: 3, failures: 0 })
+    expect(setDeathSaves(dying(), 2, 1).combat.deathSaves).toEqual({ successes: 2, failures: 1 })
+  })
+
+  test('continuam válidas com número quebrado', () => {
+    expect(setDeathSaves(dying(), 1.9, Number.NaN).combat.deathSaves).toEqual({ successes: 1, failures: 0 })
+  })
+})
+
+describe('pontos de vida atuais digitados', () => {
+  test('não consomem os temporários', () => {
+    expect(setCurrentHp(withHp(24, 24, 5), 10).combat.hp).toEqual({ current: 10, max: 24, temp: 5 })
+  })
+
+  test('vão de zero ao máximo', () => {
+    expect(setCurrentHp(withHp(10), 99).combat.hp.current).toBe(24)
+    expect(setCurrentHp(withHp(10), -3).combat.hp.current).toBe(0)
+  })
+
+  test('quem já estava acima do máximo pode ficar onde está, não subir', () => {
+    expect(currentHpCeiling(withHp(30).combat.hp)).toBe(30)
+    expect(setCurrentHp(withHp(30), 29).combat.hp.current).toBe(29)
+    expect(setCurrentHp(withHp(30), 40).combat.hp.current).toBe(30)
+  })
+
+  test('sem PV máximo definido não há teto', () => {
+    expect(currentHpCeiling(withHp(0, 0).combat.hp)).toBeNull()
+    expect(setCurrentHp(withHp(0, 0), 12).combat.hp.current).toBe(12)
+  })
+
+  test('sair de zero zera as salvaguardas, e continuar em zero não', () => {
+    expect(setCurrentHp(dying(), 1).combat.deathSaves).toEqual({ successes: 0, failures: 0 })
+    expect(setCurrentHp(dying(), 0).combat.deathSaves).toEqual({ successes: 1, failures: 2 })
   })
 })
 

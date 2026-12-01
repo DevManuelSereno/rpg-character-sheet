@@ -1,4 +1,5 @@
 import { ABILITIES, type Ability, type Rules } from './common'
+import { newId as randomId } from './new-id'
 import { CharacterSheetSchema, SCHEMA_VERSION, type CharacterSheet } from './sheet'
 import { SLOT_LEVELS } from './spells'
 import { SKILL_DEFAULT_ABILITY, SKILL_IDS } from './stats'
@@ -24,7 +25,7 @@ function byKey<K extends string, V>(keys: readonly K[], value: (key: K) => V): R
 const modifier = () => ({ bonus: 0, override: null, notes: '' })
 
 /** lança se a entrada não formar uma ficha válida: o formulário valida os campos antes */
-export function createEmptySheet(input: NewCharacter, newId: () => string = () => crypto.randomUUID()): CharacterSheet {
+export function createEmptySheet(input: NewCharacter, newId: () => string = randomId): CharacterSheet {
   const rules = input.rules ?? '2024'
 
   return CharacterSheetSchema.parse({

@@ -26,7 +26,7 @@ export function Columns({ left, center, right }: { left: ReactNode; center: Reac
         >
           <Icon className="size-4" aria-hidden="true" />
         </button>
-        <div id={leftId} className={`flex flex-col gap-4 ${closed ? 'wide:hidden' : ''}`}>
+        <div id={leftId} data-collapsible className={`flex flex-col gap-4 ${closed ? 'wide:hidden' : ''}`}>
           {left}
         </div>
       </div>

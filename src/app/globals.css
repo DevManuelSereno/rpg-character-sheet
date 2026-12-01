@@ -110,9 +110,17 @@
   --default-font-family: var(--font-plex), 'Arial Narrow', sans-serif;
 }
 
-/* abaixo disto (janela dividida) a coluna direita desce para baixo da esquerda */
 @theme {
+  /* abaixo disto (janela dividida) a coluna direita desce para baixo da esquerda */
   --breakpoint-wide: 1180px;
+  /* o brilho do esqueleto de carregamento */
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
 }
 
 /* o octógono do DESIGN.md: corte fixo nos medalhões, para não esticar em tela larga; proporcional no que é pequeno */

@@ -76,7 +76,8 @@ Pedra, ouro velho e uma brasa.
   - carga dentro da capacidade {colors.load-ok}, perto do limite {colors.load-near}, acima {colors.load-over};
   - proficiência {colors.proficient};
   - **valor editado à mão** {colors.override}, o azul-aço que diz "isto não é o cálculo";
-  - salvamento: pendente {colors.save-pending}, salvando {colors.save-saving}, salvo {colors.save-ok}, erro {colors.save-error}.
+  - salvamento: pendente {colors.save-pending}, salvando {colors.save-saving}, salvo {colors.save-ok}, erro {colors.save-error};
+    o conflito entre abas usa a cor de pendente.
 - Contraste: texto ≥ 4,5:1 e gráfico ou borda de campo ≥ 3:1, medidos com o `contrast.py` do second-brain.
   Nenhum estado depende só da cor; sempre vem ícone ou palavra junto.
 - Tema único: escuro. Não existe tema claro no MVP.
@@ -278,6 +279,8 @@ Os componentes base foram desenhados e testados (teclado incluído) no passo 2.5
   - Um por vez. Valida no campo e leva o foco ao primeiro erro. Esc cancela e devolve o foco.
   - **Criar é rascunho** até salvar ("só entra na ficha ao salvar"), e cancelar não deixa nada para trás.
 - **Remover:** confirmação na própria linha, citando o nome, com o foco no botão. Nunca `confirm()` do navegador.
+  - Exceção: o que é etiqueta (defesas, proficiências, idiomas, sentidos e condições) sai no clique do ×, sem
+    confirmação, e é salvo na hora. O foco vai para o controle que acrescenta no mesmo grupo.
 - **Número editável:** botões −/+ que desabilitam no limite. Clicar no número vira campo: Enter confirma, Esc cancela,
   e um valor fora da faixa mostra erro.
 - **Proficiência:** um botão circular que alterna sem proficiência → proficiente → especialista (anel duplo).
@@ -293,6 +296,10 @@ Os componentes base foram desenhados e testados (teclado incluído) no passo 2.5
   - "Perto do limite" (de 80% até a capacidade), em {colors.load-near};
   - "Acima da capacidade", em {colors.load-over}; o texto desse estado usa {colors.damage}, que tem mais contraste.
 - **Salvamento:** Pendente → Salvando → Salvo em `role="status"`. O erro traz "Tentar de novo".
+  - **Conflito** (a ficha foi salva em outra aba): ícone de alerta, a frase e os botões "Usar a outra versão" e
+    "Manter a minha". Com um editor alterado, o primeiro avisa que a edição será descartada. Nada é gravado por cima
+    antes da escolha.
+  - Recarregar ou fechar a aba só pede confirmação (a janela do próprio navegador) quando algo se perderia.
 - **Carregando:** esqueleto. As ações da seção ficam desabilitadas enquanto isso.
 - **Ícones:** Lucide, traço uniforme, 16 px. Nada de emoji.
 

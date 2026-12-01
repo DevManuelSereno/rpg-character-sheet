@@ -1,6 +1,7 @@
-import { Panel } from '../../../../components/ui/panel'
-import { TagGroup } from '../../../../components/ui/tags'
-import type { CharacterSheet } from '../../schema/sheet'
+'use client'
+
+import { EditablePanel } from './editable-panel'
+import { TagList } from './tag-list'
 
 const GROUPS = [
   ['weapons', 'Armas'],
@@ -9,14 +10,14 @@ const GROUPS = [
   ['other', 'Outras'],
 ] as const
 
-export function ProficienciesPanel({ sheet }: { sheet: CharacterSheet }) {
+export function ProficienciesPanel() {
   return (
-    <Panel title="Proficiências e idiomas">
-      <div className="flex flex-col gap-3">
-        {GROUPS.map(([key, label]) => (
-          <TagGroup key={key} label={label} items={sheet.traits.proficiencies[key]} />
-        ))}
-      </div>
-    </Panel>
+    <EditablePanel title="Proficiências e idiomas" name="proficiencies">
+      {(editing) =>
+        GROUPS.map(([list, label], index) => (
+          <TagList key={list} list={list} label={label} editing={editing} autoFocus={index === 0} />
+        ))
+      }
+    </EditablePanel>
   )
 }

@@ -1,16 +1,45 @@
-import { Sparkles } from 'lucide-react'
+'use client'
+
+import { Check, Pencil, Sparkles } from 'lucide-react'
+import { useRef } from 'react'
+import { Button } from '../../../../components/ui/button'
 import { Panel } from '../../../../components/ui/panel'
+import { toggleInspiration } from '../../actions/identity'
 import { initiative, proficiencyBonus, totalLevel } from '../../calc/abilities'
 import { formatModifier } from '../../calc/units'
 import { classLine } from '../../labels'
-import type { CharacterSheet } from '../../schema/sheet'
+import { useEditor } from '../../state/editor-provider'
+import { useSheet } from '../../state/sheet-provider'
+import { AdjustButton } from '../adjust/adjust-button'
+import { ModifierDialog } from '../adjust/modifier-dialog'
+import { ProficiencyDialog } from '../adjust/proficiency-dialog'
 import { DerivedValue, OverrideNote } from '../sheet/derived-value'
+import { IdentityEditor } from './identity-form'
 
-export function IdentityCard({ sheet }: { sheet: CharacterSheet }) {
+export function IdentityCard() {
+  const { sheet, apply } = useSheet()
+  const editor = useEditor()
+  // depois de salvar ou cancelar, o foco volta ao lápis
+  const returning = useRef(false)
   const { identity } = sheet
   const species = [identity.species, identity.subspecies].filter(Boolean).join(' · ')
   const proficiency = proficiencyBonus(sheet)
   const initiativeBonus = initiative(sheet)
+
+  if (editor.slot.key === 'identity') {
+    return (
+      <Panel label="Identidade">
+        {/* a página continua com título enquanto o nome está no formulário */}
+        <h1 className="sr-only">{identity.name}</h1>
+        <IdentityEditor
+          onDone={() => {
+            returning.current = true
+            editor.close()
+          }}
+        />
+      </Panel>
+    )
+  }
 
   return (
     <Panel label="Identidade">
@@ -42,27 +71,59 @@ export function IdentityCard({ sheet }: { sheet: CharacterSheet }) {
             XP {identity.xp ?? '—'}
             {identity.xpNext !== null && ` / ${identity.xpNext}`}
           </p>
-          <p className="mt-2 inline-flex min-h-7 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 text-label">
-            Bônus de proficiência
-            <span className="text-data font-semibold text-title">
-              <DerivedValue derived={proficiency} format={formatModifier} />
-            </span>
-          </p>
+          <div className="mt-2 flex items-center gap-1">
+            <p className="inline-flex min-h-7 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 text-label">
+              Bônus de proficiência
+              <span className="text-data font-semibold text-title">
+                <DerivedValue derived={proficiency} format={formatModifier} />
+              </span>
+            </p>
+            <AdjustButton
+              label="Ajustar o bônus de proficiência"
+              dialog={(close) => <ProficiencyDialog onClose={close} />}
+            />
+          </div>
           <OverrideNote derived={proficiency} format={formatModifier} />
         </div>
 
         <div className="flex w-36 shrink-0 flex-col items-stretch gap-2">
-          <p className="flex items-center justify-end gap-2 text-label text-text-muted">
-            <Sparkles className={`size-4 ${identity.inspiration ? 'text-title' : ''}`} aria-hidden="true" />
-            {identity.inspiration ? 'Inspirado' : 'Sem inspiração'}
-          </p>
-          <div className="mt-auto rounded-sm border border-border bg-surface-sunken px-3 py-2 text-right">
-            <p className="flex items-center justify-between gap-2 text-data">
+          <button
+            type="button"
+            aria-label="Editar a identidade"
+            ref={(node) => {
+              if (node && returning.current) {
+                returning.current = false
+                node.focus()
+              }
+            }}
+            onClick={() => editor.open('identity')}
+            className="grid size-8 place-items-center self-end rounded-sm border border-transparent text-text-muted transition hover:border-border hover:bg-surface-raised hover:text-title"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+          </button>
+          <Button
+            aria-pressed={identity.inspiration}
+            onClick={() => apply(toggleInspiration)}
+            className="aria-pressed:border-title aria-pressed:text-title"
+          >
+            {identity.inspiration ? (
+              <Check className="size-4" aria-hidden="true" />
+            ) : (
+              <Sparkles className="size-4" aria-hidden="true" />
+            )}
+            Inspiração
+          </Button>
+          <div className="mt-auto rounded-sm border border-border bg-surface-sunken py-1 pr-1 pl-3 text-right">
+            <div className="flex items-center justify-between gap-1 text-data">
               Iniciativa
-              <span className="text-num-md text-title">
+              <span className="ml-auto text-num-md text-title">
                 <DerivedValue derived={initiativeBonus} format={formatModifier} />
               </span>
-            </p>
+              <AdjustButton
+                label="Ajustar a iniciativa"
+                dialog={(close) => <ModifierDialog which="initiative" onClose={close} />}
+              />
+            </div>
             <OverrideNote derived={initiativeBonus} format={formatModifier} />
           </div>
         </div>
