@@ -37,10 +37,19 @@ e os testes atuais continuam valendo.
 | 7.3 | Serviço de personagens (listar, criar, abrir, salvar por revisão, duplicar, excluir) e adaptador do Supabase | 7.1, 7.2 | testes: resposta antiga não vence, conflito, erro e "tentar de novo", um envio por vez |
 | 7.4 | Rota `/characters/[id]`: abre pelo id, salva de verdade, relê ao voltar o foco | 7.3 | editar, recarregar e continuar lá; aba anônima não acessa |
 | 7.5 | Dashboard em `/` e criação: busca, filtro, ordem, criar só com o nome, duplicar, excluir com confirmação, estados vazio, carregando e erro | 7.4 | roteiro do wireframe 3.6 (`docs/wireframes/3.6-inicio.html`) |
-| 7.6 | Importar a ficha do navegador; antes de "Restaurar o exemplo", oferecer copiar o conteúdo salvo | 7.5 | o Zumber editado vira personagem no banco |
+| 7.6 | **Adiada** (2026-12-01, decisão do Manuel): importar a ficha do navegador. Ver "Pendências futuras". | 7.5 | — |
 | 7.7 | Revisão por `reviewer` Opus (RLS e concorrência), teste na Vercel, build, memória | 7.6 | critérios da fase 7 do `plano-etapas.md` |
 
 7.1 e 7.2 são independentes; segue-se a ordem, começando pela 7.1 por ser a parte de segurança.
+
+## Pendências futuras
+
+- **Importar a ficha do navegador (era a 7.6):** um botão no dashboard, visível só enquanto existir a chave
+  `sheet-maker:prototype` no `localStorage`; valida com `loadSheet`, cria o personagem pelo serviço e deixa a cópia local
+  como está. Adiada porque o Manuel não vê valor agora; a ficha antiga continua só naquele navegador.
+- A outra metade da 7.6 ("copiar o conteúdo antes de Restaurar o exemplo") **deixou de existir**: toda ficha vem do banco
+  e a sessão não tem mais ficha de exemplo nem "restaurar" (removidos na 7.7): uma ficha que não abre fica só indisponível.
+- "Duplicar" da barra da ficha segue "em breve"; hoje se duplica pelo dashboard.
 
 ## Cuidados
 

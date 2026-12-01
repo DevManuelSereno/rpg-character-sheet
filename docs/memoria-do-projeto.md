@@ -113,7 +113,34 @@ Ficha digital de D&D 5e (2014 + 2024) para uso pessoal, substituindo o PDF edit�
    branco com o "Rendering" do Next rodando (redirecionamento de ação seguido de outro redirecionamento); o `/`
    provisório agora lista os personagens, sem redirecionar. **Armadilha:** não encadear `redirect()` logo depois do
    `redirect()` do login; o dashboard da 7.5 deve renderizar em `/` direto.
-   Etapa atual: reconferir o login na janela anônima; depois 7.5 (dashboard e criação).
+   Login sem travar confirmado pelo Manuel. **Commit da 7.1–7.4 feito por ele.**
+   **7.5 implementada** (587 testes, build ok; falta o teste do Manuel): `/` é o dashboard (lista lida no servidor,
+   busca sem acento, filtro por classe, ordem, duplicar, excluir com confirmação no card, estados vazio, carregando
+   e erro), `/characters/new` (formulário curto validado por `dashboard/new-character.ts`), "Personagens" da barra
+   da ficha é link e respeita o editor alterado; saiu o `/` provisório e o `create-example.ts`. Regras puras em
+   `dashboard/list.ts`. Sem testes de componente (não há jsdom): a tela foi verificada só por tipos, lint e build.
+   "Duplicar" da barra da ficha segue "em breve" (duplica-se pelo dashboard). Etapa atual: conferir a 7.5 com o
+   Manuel; depois 7.6 (importar a ficha do navegador).
+   **7.5 confirmada pelo Manuel. 7.6 adiada por decisão dele** (importar o `localStorage` fica em "Pendências
+   futuras" do `docs/plano-fase-7.md`; a parte "copiar antes de restaurar" deixou de existir). Etapa atual: 7.7
+   (revisão por `reviewer` Opus, teste na Vercel, fechamento).
+   **7.7, rodada 1 da revisão** (dois `reviewer` Opus, Spec e Padrões; 598 testes, build ok depois das correções):
+   corrigidos a leitura do `resync` que cruzava com um envio (`activity` em `sheet-session`, com teste que falha sem a
+   correção), gravar antes de sair (`flushNow`, `useLeaveSheet`; "Personagens" e "Sair" esperam a gravação), ficha
+   apagada em outra aba (`unavailable` em vez de conflito sem saída), barra nas telas "A ficha não abriu", `exists()`
+   no serviço, foco nos cards, "editada há" sem divergência de hidratação e textos. **Achado no banco real:**
+   `authenticated` tinha todos os privilégios (inclusive TRUNCATE) mesmo com "Grant API access" desligado; migration
+   `characters_grants` revoga e concede só as quatro operações (**falta o Manuel aplicar com `db push --remote` e
+   rodar o teste de RLS**). Cada migration que cria tabela repete esse revoke/grant.
+   **Rodada 2 (decisões do Manuel, aplicadas):** `services/browser-services.ts` (componentes não montam o cliente);
+   `example`/`restoreExample`/`canRestore` removidos da sessão e `InvalidSheet` sem restaurar; o adaptador do
+   `localStorage` virou suporte de teste (`state/fake-local-store.ts`); `lib/supabase/timeout-fetch.ts` (15 s, só no
+   cliente do navegador) para um pedido sem resposta virar erro com "Tentar de novo". Migration `characters_grants`
+   aplicada e teste de RLS passou. 602 testes, build ok.
+   **Fase 7 fechada em 2026-12-01:** o Manuel testou no navegador (sair logo após editar, ficha apagada em outra aba,
+   dashboard). Falta só o teste na URL da Vercel depois do push. **A fase 8 só começa a pedido dele.** Para a fase 8:
+   cada migration que cria tabela repete o revoke/grant de `characters_grants`; regenerar `database.types.ts`; o
+   `sheet_data` continua com `schemaVersion` e `loadSheet` é o ponto de migração.
 
 0. **Fase 6 iniciada em 2026-12-01** a pedido do Manuel (`docs/plano-fase-6.md`): Supabase só na nuvem, login por
    e-mail e senha, variáveis no `.env` (não `.env.local`), `.env.example` só com nomes. Manuel é novo no

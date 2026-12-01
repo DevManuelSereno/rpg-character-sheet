@@ -19,10 +19,9 @@ export type SheetChange = (sheet: CharacterSheet) => CharacterSheet
 
 /**
  * A ficha aberta numa aba e o salvamento dela, sem React: quem desenha assina e lê o retrato atual.
- * `example` é a ficha de exemplo para quando não há nada guardado; sem ele, ler vazio ou falhar deixa a ficha
- * indisponível, e não há "restaurar o exemplo".
+ * Ler vazio ou falhar deixa a ficha indisponível: nunca se inventa uma ficha no lugar da guardada.
  */
-export function createSheetSession({ store, example }: { store: SheetStore; example?: () => CharacterSheet }) {
+export function createSheetSession({ store }: { store: SheetStore }) {
   let snapshot = LOADING
   // a versão guardada que esta aba conhece (no navegador é o conteúdo; no banco, a revisão)
   let known: string | null = null
@@ -35,8 +34,11 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
   // um envio por vez: o que for pedido durante um envio sai depois dele, com a versão nova
   let sending = false
   let sendAgain = false
+  let running: Promise<void> = Promise.resolve()
   // sobe quando a versão conhecida muda por outro caminho: a resposta de um envio anterior deixa de valer
   let epoch = 0
+  // sobe quando um envio começa e quando termina: uma leitura que cruzou com um deles pode trazer a versão de antes
+  let activity = 0
   const listeners = new Set<() => void>()
 
   function publish(next: SheetSnapshot) {
@@ -90,15 +92,22 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
     if (snapshot.status === 'ready' && snapshot.saveState !== 'conflict') mark(result.status)
   }
 
-  async function write() {
+  /** a promessa só termina quando a gravação, e a que ela pediu em seguida, acabarem */
+  function write(): Promise<void> {
     cancel()
-    if (snapshot.status !== 'ready') return
+    if (snapshot.status !== 'ready') return Promise.resolve()
     if (sending) {
       sendAgain = true
-      return
+      return running
     }
+    running = send()
+    return running
+  }
 
+  async function send() {
+    if (snapshot.status !== 'ready') return
     sending = true
+    activity++
     const raw = serializeSheet(snapshot.sheet)
     const sentAt = epoch
     let result: StoreWrite
@@ -108,6 +117,7 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
       result = { status: 'error' }
     }
     sending = false
+    activity++
 
     const current = sentAt === epoch
     if (current) settle(result, raw)
@@ -143,12 +153,20 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
     adopt(stored)
   }
 
+  const GONE = 'Esta ficha não existe mais.'
+
+  /** um guardado vazio quer dizer que a ficha foi apagada: não há o que gravar de novo */
+  function gone() {
+    cancel()
+    know(null)
+    publish({ status: 'unavailable', reason: GONE })
+  }
+
   async function loadOther() {
     const other = await read()
     if (!other.ok) return mark('error')
     if (other.stored !== null) return adopt(other.stored)
-    know(null)
-    save()
+    return gone()
   }
 
   async function start() {
@@ -158,11 +176,8 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
     starting = false
     if (snapshot.status !== 'loading') return
     if (first.ok && first.stored !== null) return adopt(first.stored)
-    if (!example) {
-      const reason = first.ok ? 'Esta ficha não existe mais.' : 'Não foi possível ler a ficha. Confira a conexão.'
-      return publish({ status: 'unavailable', reason })
-    }
-    publish({ status: 'ready', sheet: example(), saveState: first.ok ? 'saved' : 'error' })
+    const reason = first.ok ? GONE : 'Não foi possível ler a ficha. Confira a conexão.'
+    publish({ status: 'unavailable', reason })
   }
 
   return {
@@ -183,8 +198,6 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
       publish(LOADING)
       await start()
     },
-
-    canRestore: example !== undefined,
 
     /** falso quando a mudança não vale: a ficha não está aberta ou o resultado seria inválido */
     apply(change: SheetChange): boolean {
@@ -240,8 +253,19 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
 
     /** relê o guardado quando os avisos do navegador podem não ter chegado */
     async resync() {
+      const startedAt = activity
       const current = await read()
-      if (current.ok) externalChange(current.stored)
+      // uma leitura que cruzou com um envio daqui pode trazer a versão de antes dele, e valeria como "outra aba":
+      // descartar é seguro, porque a próxima volta de foco relê
+      if (!current.ok || sending || activity !== startedAt) return
+      externalChange(current.stored)
+    },
+
+    /** grava o que falta e espera a resposta: verdadeiro quando não sobra mudança por gravar */
+    async flushNow(): Promise<boolean> {
+      if (snapshot.status !== 'ready') return true
+      if (snapshot.saveState !== 'saved' && snapshot.saveState !== 'conflict') await write()
+      return !changed
     },
 
     loadOther,
@@ -249,19 +273,9 @@ export function createSheetSession({ store, example }: { store: SheetStore; exam
     async keepMine() {
       const current = await read()
       if (!current.ok) return mark('error')
-      know(current.stored?.version ?? null)
+      if (current.stored === null) return gone()
+      know(current.stored.version)
       save()
-    },
-
-    /** passa por cima do que está guardado: quem chama já confirmou */
-    async restoreExample() {
-      if (!example) return
-      cancel()
-      const current = await read()
-      know(current.ok && current.stored ? current.stored.version : null)
-      changed = true
-      publish({ status: 'ready', sheet: example(), saveState: 'pending' })
-      await write()
     },
 
     dispose: cancel,

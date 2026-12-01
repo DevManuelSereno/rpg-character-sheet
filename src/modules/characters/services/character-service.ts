@@ -73,7 +73,15 @@ export const characterService = (client: Client) => {
     }
   }
 
-  return { list, create, duplicate, remove }
-}
+  /** a RLS esconde as fichas dos outros: para quem não é o dono, "não existe" e "não é seu" são a mesma resposta */
+  async function exists(id: string): Promise<Outcome<boolean>> {
+    try {
+      const { data, error } = await client.from('characters').select('id').eq('id', id).maybeSingle()
+      return error ? fail : { ok: true, value: data !== null }
+    } catch {
+      return fail
+    }
+  }
 
-export type CharacterService = ReturnType<typeof characterService>
+  return { list, create, duplicate, remove, exists }
+}

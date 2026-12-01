@@ -19,6 +19,25 @@ begin
     raise exception 'FALHA: não há usuário em auth.users; crie o usuário antes do teste';
   end if;
 
+  -- 0. permissões da tabela: quem entrou tem só as quatro operações (TRUNCATE ignoraria a RLS) e anon não tem nenhuma
+  if has_table_privilege('authenticated', 'public.characters', 'TRUNCATE')
+    or has_table_privilege('authenticated', 'public.characters', 'REFERENCES')
+    or has_table_privilege('authenticated', 'public.characters', 'TRIGGER') then
+    raise exception 'FALHA: authenticated tem privilégio além de select, insert, update e delete';
+  end if;
+  if not (has_table_privilege('authenticated', 'public.characters', 'SELECT')
+    and has_table_privilege('authenticated', 'public.characters', 'INSERT')
+    and has_table_privilege('authenticated', 'public.characters', 'UPDATE')
+    and has_table_privilege('authenticated', 'public.characters', 'DELETE')) then
+    raise exception 'FALHA: authenticated perdeu uma das quatro operações';
+  end if;
+  if has_table_privilege('anon', 'public.characters', 'SELECT')
+    or has_table_privilege('anon', 'public.characters', 'INSERT')
+    or has_table_privilege('anon', 'public.characters', 'UPDATE')
+    or has_table_privilege('anon', 'public.characters', 'DELETE') then
+    raise exception 'FALHA: anon tem acesso à tabela';
+  end if;
+
   -- 1. o dono cria, lê e altera a própria ficha
   perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
   set local role authenticated;

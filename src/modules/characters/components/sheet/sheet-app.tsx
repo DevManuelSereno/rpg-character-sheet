@@ -4,6 +4,7 @@ import { SaveIndicator } from '../../../../components/ui/save-indicator'
 import { EditorProvider, useEditor } from '../../state/editor-provider'
 import type { SheetStore } from '../../state/sheet-store'
 import { SheetProvider, useSheetSession } from '../../state/sheet-provider'
+import { AppBar } from './app-bar'
 import { InvalidSheet } from './invalid-sheet'
 import { SheetScreen } from './sheet-screen'
 import { SheetSkeleton } from './sheet-skeleton'
@@ -24,9 +25,22 @@ function SheetGate() {
   const editor = useEditor()
 
   if (snapshot.status === 'loading') return <SheetSkeleton />
-  if (snapshot.status === 'unavailable') return <UnavailableSheet reason={snapshot.reason} onRetry={session.reload} />
+  // com a barra, quem não consegue abrir a ficha ainda tem por onde sair
+  if (snapshot.status === 'unavailable') {
+    return (
+      <>
+        <AppBar />
+        <UnavailableSheet reason={snapshot.reason} onRetry={session.reload} />
+      </>
+    )
+  }
   if (snapshot.status === 'invalid') {
-    return <InvalidSheet reason={snapshot.reason} onRestore={session.canRestore ? session.restoreExample : undefined} />
+    return (
+      <>
+        <AppBar />
+        <InvalidSheet reason={snapshot.reason} />
+      </>
+    )
   }
 
   return (

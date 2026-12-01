@@ -4,7 +4,8 @@ import { demoSheet } from '../fixtures/demo'
 import type { CharacterSheet } from '../schema/sheet'
 import { fakeStorage } from './fake-storage'
 import { createSheetSession } from './sheet-session'
-import { localSheetStore, localStored, type SheetStore, type Stored, type StoreWrite } from './sheet-store'
+import { localSheetStore, localStored } from './fake-local-store'
+import type { SheetStore, Stored, StoreWrite } from './sheet-store'
 import { loadSheet, serializeSheet } from './storage'
 
 beforeEach(() => {
@@ -15,18 +16,23 @@ afterEach(() => {
 })
 
 const damaged = (amount: number) => applyDamage(demoSheet(), amount)
-const stored = (amount: number) => serializeSheet(damaged(amount))
+/** como a sessão grava: a ficha que passou pelo schema, com as chaves na ordem dele */
+const stored = (amount: number) => {
+  const loaded = loadSheet(serializeSheet(damaged(amount)))
+  if (loaded.status !== 'ok') throw new Error('a ficha de teste deveria abrir')
+  return serializeSheet(loaded.sheet)
+}
 
 /** deixa passar os temporizadores e as respostas do armazenamento */
 const settle = () => vi.runAllTimersAsync()
 
-function open(initial: string | null = null) {
+function open(initial: string | null = stored(0)) {
   const storage = fakeStorage(initial)
-  const session = createSheetSession({ store: localSheetStore(() => storage), example: demoSheet })
+  const session = createSheetSession({ store: localSheetStore(() => storage) })
   return { storage, session }
 }
 
-async function started(initial: string | null = null) {
+async function started(initial: string | null = stored(0)) {
   const opened = open(initial)
   await opened.session.start()
   return opened
@@ -46,10 +52,19 @@ describe('abrir a ficha', () => {
     expect(open().session.getSnapshot()).toEqual({ status: 'loading' })
   })
 
-  test('sem nada salvo mostra o exemplo e não escreve', async () => {
+  test('abre a ficha guardada sem escrever nada', async () => {
     const { session, storage } = await started()
 
     expect(ready(session)).toMatchObject({ sheet: demoSheet(), saveState: 'saved' })
+    expect(storage.writes).toBe(0)
+  })
+
+  test('sem nada guardado, a ficha fica indisponível e nada é escrito', async () => {
+    const { session, storage } = await started(null)
+
+    expect(session.getSnapshot()).toMatchObject({ status: 'unavailable' })
+    expect(session.apply(hurt(1))).toBe(false)
+    await settle()
     expect(storage.writes).toBe(0)
   })
 
@@ -75,15 +90,6 @@ describe('abrir a ficha', () => {
     session.flush()
     await settle()
     expect(storage.value).toBe('{quebrado')
-  })
-
-  test('restaurar o exemplo substitui a ficha inválida', async () => {
-    const { session, storage } = await started('{quebrado')
-
-    await session.restoreExample()
-
-    expect(ready(session)).toMatchObject({ sheet: demoSheet(), saveState: 'saved' })
-    expect(storage.value).toBe(serializeSheet(demoSheet()))
   })
 })
 
@@ -318,15 +324,13 @@ describe('armazenamento que falha', () => {
     expect(storage.value).toBe(stored(4))
   })
 
-  test('bloqueado desde o começo, abre o exemplo já com o erro', async () => {
+  test('bloqueado desde o começo, a ficha fica indisponível, em vez de mostrar uma no lugar', async () => {
     const { session, storage } = open()
     storage.blocked = true
     await session.start()
 
-    expect(ready(session)).toMatchObject({ sheet: demoSheet(), saveState: 'error' })
-    expect(session.apply(hurt(4))).toBe(true)
-    await settle()
-    expect(ready(session).saveState).toBe('error')
+    expect(session.getSnapshot()).toMatchObject({ status: 'unavailable', reason: expect.stringContaining('conexão') })
+    expect(session.apply(hurt(4))).toBe(false)
   })
 
   test('se a leitura falhou, não grava por cima do que já existia', async () => {
@@ -335,10 +339,10 @@ describe('armazenamento que falha', () => {
     await session.start()
     storage.blocked = false
 
-    session.apply(hurt(1))
+    expect(session.apply(hurt(1))).toBe(false)
     await settle()
 
-    expect(ready(session).saveState).toBe('conflict')
+    expect(storage.writes).toBe(0)
     expect(storage.value).toBe(stored(7))
   })
 })
@@ -497,35 +501,40 @@ describe('a mesma ficha em outra aba', () => {
   })
 })
 
-describe('gravação que demora, como a do banco', () => {
-  /** um armazenamento cujas respostas a pessoa que testa libera uma a uma */
-  async function slowStore(current: Stored | null = null) {
-    const calls: { raw: string; known: string | null }[] = []
-    const answers: ((result: StoreWrite) => void)[] = []
-    const state = { current }
-    const store: SheetStore = {
-      read: async () => ({ ok: true, stored: state.current }),
-      write: (raw, known) =>
-        new Promise((resolve) => {
-          calls.push({ raw, known })
-          answers.push(resolve)
-        }),
-    }
-    const session = createSheetSession({ store, example: demoSheet })
-    await session.start()
-    const answer = async (result: StoreWrite) => {
-      answers.shift()?.(result)
-      await vi.advanceTimersByTimeAsync(0)
-    }
-    return { session, calls, answer, state }
+/** um armazenamento cujas respostas a pessoa que testa libera uma a uma */
+async function openSlow(current: Stored | null = { raw: stored(0), version: 'r1' }) {
+  const calls: { raw: string; known: string | null }[] = []
+  const answers: ((result: StoreWrite) => void)[] = []
+  // `gate` segura a resposta de uma leitura que já começou, que traz o que estava guardado quando ela começou
+  const state = { current, gate: null as Promise<void> | null }
+  const store: SheetStore = {
+    read: async () => {
+      const value = state.current
+      if (state.gate) await state.gate
+      return { ok: true, stored: value }
+    },
+    write: (raw, known) =>
+      new Promise((resolve) => {
+        calls.push({ raw, known })
+        answers.push(resolve)
+      }),
   }
+  const session = createSheetSession({ store })
+  await session.start()
+  const answer = async (result: StoreWrite) => {
+    answers.shift()?.(result)
+    await vi.advanceTimersByTimeAsync(0)
+  }
+  return { session, calls, answer, state }
+}
 
+describe('gravação que demora, como a do banco', () => {
   test('envia um de cada vez: o seguinte sai depois da resposta, com a versão nova', async () => {
-    const { session, calls, answer } = await slowStore()
+    const { session, calls, answer } = await openSlow()
     session.apply(hurt(1))
     await vi.advanceTimersByTimeAsync(801)
     expect(calls).toHaveLength(1)
-    expect(calls[0]).toMatchObject({ known: null })
+    expect(calls[0]).toMatchObject({ known: 'r1' })
 
     session.apply(hurt(2))
     await vi.advanceTimersByTimeAsync(2000)
@@ -533,14 +542,14 @@ describe('gravação que demora, como a do banco', () => {
 
     await answer({ status: 'saved', version: 'r2' })
     expect(calls).toHaveLength(2)
-    expect(calls[1]).toMatchObject({ known: 'r2', raw: serializeSheet(damaged(3)) })
+    expect(calls[1]).toMatchObject({ known: 'r2', raw: stored(3) })
 
     await answer({ status: 'saved', version: 'r3' })
     expect(ready(session).saveState).toBe('saved')
   })
 
   test('a resposta de um envio não marca como salvo o que mudou depois dele', async () => {
-    const { session, calls, answer } = await slowStore()
+    const { session, calls, answer } = await openSlow()
     session.apply(hurt(1))
     await vi.advanceTimersByTimeAsync(801)
 
@@ -553,7 +562,7 @@ describe('gravação que demora, como a do banco', () => {
   })
 
   test('conflito devolvido na resposta vira aviso e a mudança daqui não se perde', async () => {
-    const { session, answer } = await slowStore()
+    const { session, answer } = await openSlow()
     session.apply(hurt(1))
     await vi.advanceTimersByTimeAsync(801)
 
@@ -567,13 +576,13 @@ describe('gravação que demora, como a do banco', () => {
   test('uma gravação que lança vira erro e deixa tentar de novo', async () => {
     let failing = true
     const store: SheetStore = {
-      read: async () => ({ ok: true, stored: null }),
+      read: async () => ({ ok: true, stored: { raw: stored(0), version: 'r1' } }),
       write: async (raw) => {
         if (failing) throw new Error('sem rede')
         return { status: 'saved', version: raw }
       },
     }
-    const session = createSheetSession({ store, example: demoSheet })
+    const session = createSheetSession({ store })
     await session.start()
 
     session.apply(hurt(1))
@@ -587,7 +596,7 @@ describe('gravação que demora, como a do banco', () => {
   })
 
   test('a resposta de antes de trocar para a versão da outra aba é ignorada', async () => {
-    const { session, calls, answer, state } = await slowStore()
+    const { session, calls, answer, state } = await openSlow()
     session.apply(hurt(1))
     await vi.advanceTimersByTimeAsync(801)
 
@@ -607,7 +616,7 @@ describe('gravação que demora, como a do banco', () => {
   })
 
   test('a versão conhecida é a do armazenamento, não o conteúdo', async () => {
-    const { session } = await slowStore({ raw: stored(4), version: 'r5' })
+    const { session } = await openSlow({ raw: stored(4), version: 'r5' })
     expect(hp(session)).toBe(20)
 
     session.externalChange({ raw: stored(7), version: 'r5' })
@@ -618,7 +627,7 @@ describe('gravação que demora, como a do banco', () => {
   })
 })
 
-describe('sem ficha de exemplo, como no banco', () => {
+describe('ficha que não abre', () => {
   const unused: SheetStore['write'] = async () => ({ status: 'error' })
 
   test('ler vazio deixa a ficha indisponível, em vez de mostrar um exemplo', async () => {
@@ -655,17 +664,146 @@ describe('sem ficha de exemplo, como no banco', () => {
     expect(session.getSnapshot()).toBe(before)
   })
 
-  test('não oferece restaurar o exemplo e não apaga nada se pedirem', async () => {
+  test('a ficha guardada ilegível não é tocada: nada é escrito', async () => {
     const write = vi.fn(unused)
     const session = createSheetSession({
       store: { read: async () => ({ ok: true, stored: { raw: '{quebrado', version: 'r1' } }), write },
     })
     await session.start()
 
-    await session.restoreExample()
-
-    expect(session.canRestore).toBe(false)
     expect(session.getSnapshot()).toMatchObject({ status: 'invalid' })
+    expect(session.apply(hurt(1))).toBe(false)
+    await settle()
     expect(write).not.toHaveBeenCalled()
+  })
+})
+
+describe('leitura que cruza com uma gravação daqui', () => {
+  const opened = async () => {
+    const original = { raw: stored(0), version: 'r1' }
+    const slow = await openSlow(original)
+    return { ...slow, original }
+  }
+
+  /** a leitura sai antes da resposta do envio e só chega depois dela */
+  async function crossing(slow: Awaited<ReturnType<typeof opened>>) {
+    let release: () => void = () => {}
+    slow.state.gate = new Promise<void>((resolve) => (release = resolve))
+    const resync = slow.session.resync()
+    return { finish: async () => { slow.state.gate = null; release(); await resync } }
+  }
+
+  test('a resposta antiga de uma leitura não desfaz a edição que acabou de ser salva', async () => {
+    const slow = await opened()
+    slow.session.apply(hurt(1))
+    await vi.advanceTimersByTimeAsync(801)
+    const read = await crossing(slow)
+
+    await slow.answer({ status: 'saved', version: 'r2' })
+    await read.finish()
+
+    expect(hp(slow.session)).toBe(23)
+    expect(ready(slow.session).saveState).toBe('saved')
+
+    slow.session.apply(hurt(1))
+    await vi.advanceTimersByTimeAsync(801)
+    expect(slow.calls.at(-1)).toMatchObject({ known: 'r2' })
+  })
+
+  test('uma leitura que cruza com um envio ainda em andamento também é descartada', async () => {
+    const slow = await opened()
+    slow.session.apply(hurt(1))
+    await vi.advanceTimersByTimeAsync(801)
+    const read = await crossing(slow)
+
+    await read.finish()
+
+    expect(hp(slow.session)).toBe(23)
+    expect(ready(slow.session).saveState).not.toBe('conflict')
+  })
+
+  test('sem envio por perto, a leitura continua valendo', async () => {
+    const slow = await opened()
+    slow.state.current = { raw: stored(7), version: 'r5' }
+
+    await slow.session.resync()
+
+    expect(hp(slow.session)).toBe(17)
+  })
+})
+
+describe('gravar antes de sair', () => {
+  test('espera a resposta e diz que não sobrou nada', async () => {
+    const slow = await openSlow({ raw: stored(0), version: 'r1' })
+    slow.session.apply(hurt(1))
+    let done: boolean | undefined
+    const leaving = slow.session.flushNow().then((value) => (done = value))
+
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBeUndefined()
+    await slow.answer({ status: 'saved', version: 'r2' })
+    await leaving
+
+    expect(done).toBe(true)
+  })
+
+  test('sem conseguir gravar, diz que sobrou mudança', async () => {
+    const slow = await openSlow({ raw: stored(0), version: 'r1' })
+    slow.session.apply(hurt(1))
+    const leaving = slow.session.flushNow()
+
+    await slow.answer({ status: 'error' })
+
+    expect(await leaving).toBe(false)
+  })
+
+  test('uma gravação já em andamento é esperada, e a mudança feita durante ela também', async () => {
+    const slow = await openSlow({ raw: stored(0), version: 'r1' })
+    slow.session.apply(hurt(1))
+    await vi.advanceTimersByTimeAsync(801)
+    slow.session.apply(hurt(2))
+    const leaving = slow.session.flushNow()
+
+    await slow.answer({ status: 'saved', version: 'r2' })
+    await slow.answer({ status: 'saved', version: 'r3' })
+
+    expect(await leaving).toBe(true)
+    expect(slow.calls).toHaveLength(2)
+  })
+
+  test('sem mudança, não grava nada', async () => {
+    const slow = await openSlow({ raw: stored(0), version: 'r1' })
+
+    expect(await slow.session.flushNow()).toBe(true)
+    expect(slow.calls).toHaveLength(0)
+  })
+})
+
+describe('ficha apagada em outra aba', () => {
+  const conflicted = async () => {
+    const slow = await openSlow()
+    slow.session.apply(hurt(1))
+    await vi.advanceTimersByTimeAsync(801)
+    slow.state.current = null
+    await slow.answer({ status: 'conflict' })
+    return slow
+  }
+
+  test('"usar a outra versão" leva ao aviso de que a ficha não existe mais, em vez de prender no conflito', async () => {
+    const slow = await conflicted()
+    expect(ready(slow.session).saveState).toBe('conflict')
+
+    await slow.session.loadOther()
+
+    expect(slow.session.getSnapshot()).toEqual({ status: 'unavailable', reason: 'Esta ficha não existe mais.' })
+  })
+
+  test('"manter a minha" também', async () => {
+    const slow = await conflicted()
+
+    await slow.session.keepMine()
+
+    expect(slow.session.getSnapshot()).toMatchObject({ status: 'unavailable' })
+    expect(slow.calls).toHaveLength(1)
   })
 })

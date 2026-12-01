@@ -113,3 +113,19 @@ describe('excluir', () => {
     expect(await characterService(client).remove('a')).toEqual({ ok: false })
   })
 })
+
+describe('existe', () => {
+  test('diz se o personagem existe', async () => {
+    const { client } = fakeSupabase([row('a', 'Um', '2026-01-01T00:00:00Z')])
+
+    expect(await characterService(client).exists('a')).toEqual({ ok: true, value: true })
+    expect(await characterService(client).exists('b')).toEqual({ ok: true, value: false })
+  })
+
+  test('erro do banco vira falha, e não "não existe"', async () => {
+    const { client, db } = fakeSupabase([row('a', 'Um', '2026-01-01T00:00:00Z')])
+    db.error = 'sem rede'
+
+    expect(await characterService(client).exists('a')).toEqual({ ok: false })
+  })
+})

@@ -7,16 +7,16 @@ const VARIANTS = {
   danger: 'border-damage bg-surface-raised text-damage hover:bg-surface',
 }
 
+export type ButtonVariant = keyof typeof VARIANTS
+
+/** as classes do botão, para um link com a mesma cara */
+export const buttonClass = (variant: ButtonVariant = 'secondary', className = '') =>
+  `inline-flex h-9 items-center justify-center gap-2 rounded-sm border px-3 text-data font-semibold transition ${VARIANTS[variant]} ${className}`
+
 export function Button({
   variant = 'secondary',
   className = '',
   ...props
-}: ComponentProps<'button'> & { variant?: keyof typeof VARIANTS }) {
-  return (
-    <button
-      type="button"
-      className={`inline-flex h-9 items-center justify-center gap-2 rounded-sm border px-3 text-data font-semibold transition ${VARIANTS[variant]} ${className}`}
-      {...props}
-    />
-  )
+}: ComponentProps<'button'> & { variant?: ButtonVariant }) {
+  return <button type="button" className={buttonClass(variant, className)} {...props} />
 }

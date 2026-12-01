@@ -1,13 +1,14 @@
-import { ArrowLeft, Copy, Settings, type LucideIcon } from 'lucide-react'
+import { Copy, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '../../../../components/ui/button'
-import { LogoutButton } from '../../../auth/logout-button'
+import { BackToList } from './back-to-list'
+import { SheetLogoutButton } from './sheet-logout-button'
 
 /** sem `settings`, o botão aparece desligado: é o caso de quando a ficha ainda está carregando */
 export function AppBar({ settings }: { settings?: ReactNode }) {
   return (
     <header className="flex items-center gap-3 border-b border-border bg-surface px-6 py-2">
-      <Soon icon={ArrowLeft} label="Personagens" />
+      <BackToList />
       <span className="flex-1" />
       <Soon icon={Copy} label="Duplicar" />
       {settings ?? (
@@ -16,7 +17,7 @@ export function AppBar({ settings }: { settings?: ReactNode }) {
           Configurações da ficha
         </Button>
       )}
-      <LogoutButton />
+      <SheetLogoutButton />
     </header>
   )
 }

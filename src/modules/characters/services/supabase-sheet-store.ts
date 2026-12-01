@@ -36,6 +36,7 @@ export const supabaseSheetStore = (client: Client, id: string): SheetStore => ({
       const parsed = parseSheet(JSON.parse(raw))
       if (!parsed.ok) return { status: 'error' }
 
+      // o `.select()` devolve as linhas afetadas e depende da política de SELECT: sem ela, tudo viraria conflito
       const { data, error } = await client
         .from('characters')
         .update(toRow(parsed.sheet))

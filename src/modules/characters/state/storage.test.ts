@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { demoSheet } from '../fixtures/demo'
 import { fakeStorage } from './fake-storage'
-import { loadSheet, readStored, serializeSheet, writeStored } from './storage'
+import { readStored, writeStored } from './fake-local-store'
+import { loadSheet, serializeSheet } from './storage'
 
 describe('leitura da ficha salva', () => {
   test('sem nada salvo é vazio', () => {

@@ -55,3 +55,10 @@ export function useEditor() {
   if (!editor) throw new Error('Falta o EditorProvider')
   return editor
 }
+
+/** antes de sair da ficha por dentro do app: espera a gravação; falso quando não se deve sair (editor alterado, ou algo que não gravou) */
+export function useLeaveSheet() {
+  const { session } = useSheetSession()
+  const editor = useEditor()
+  return async () => editor.leave() && (await session.flushNow())
+}

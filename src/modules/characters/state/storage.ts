@@ -2,10 +2,6 @@ import { SCHEMA_VERSION, parseSheet, type CharacterSheet } from '../schema/sheet
 
 export const STORAGE_KEY = 'sheet-maker:prototype'
 
-type Stored = Pick<Storage, 'getItem' | 'setItem'>
-/** uma função, porque só tocar em `localStorage` já pode lançar */
-export type GetStorage = () => Stored
-
 export type Loaded =
   | { status: 'empty' }
   | { status: 'ok'; sheet: CharacterSheet }
@@ -38,27 +34,3 @@ export function loadSheet(raw: string | null): Loaded {
 }
 
 export const serializeSheet = (sheet: CharacterSheet): string => JSON.stringify(sheet)
-
-export function readStored(getStorage: GetStorage): { ok: true; raw: string | null } | { ok: false } {
-  try {
-    return { ok: true, raw: getStorage().getItem(STORAGE_KEY) }
-  } catch {
-    return { ok: false }
-  }
-}
-
-/**
- * Grava só se o salvo ainda é o que esta aba conhece (`known`), para nunca passar por cima de outra aba.
- * Um armazenamento vazio não tem o que perder.
- */
-export function writeStored(getStorage: GetStorage, raw: string, known: string | null): 'saved' | 'conflict' | 'error' {
-  try {
-    const storage = getStorage()
-    const current = storage.getItem(STORAGE_KEY)
-    if (current !== null && current !== known && current !== raw) return 'conflict'
-    storage.setItem(STORAGE_KEY, raw)
-    return 'saved'
-  } catch {
-    return 'error'
-  }
-}

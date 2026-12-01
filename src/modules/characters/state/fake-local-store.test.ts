@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fakeStorage } from './fake-storage'
-import { localSheetStore, localStored } from './sheet-store'
+import { localSheetStore, localStored } from './fake-local-store'
 
 describe('armazenamento do navegador como SheetStore', () => {
   test('lê o conteúdo e usa ele mesmo como versão', async () => {

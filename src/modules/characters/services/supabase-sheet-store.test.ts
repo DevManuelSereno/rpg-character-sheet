@@ -17,8 +17,12 @@ afterEach(() => {
 const sheet = demoSheet()
 const row = (overrides: Record<string, unknown> = {}) => ({ id: 'c1', revision: 1, ...toRow(sheet), ...overrides })
 
-/** o JSONB do Postgres devolve as chaves em outra ordem */
-const reordered = <T extends object>(value: T) => Object.fromEntries(Object.entries(value).reverse()) as T
+/** o JSONB do Postgres devolve as chaves em outra ordem, em todos os níveis */
+const reordered = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(reordered)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(Object.entries(value).reverse().map(([key, inner]) => [key, reordered(inner)]))
+}
 
 describe('ler do banco', () => {
   test('devolve a ficha no formato da sessão e a revisão como versão', async () => {
@@ -102,7 +106,7 @@ describe('gravar no banco', () => {
 
 describe('a sessão sobre o banco', () => {
   const open = async (db: ReturnType<typeof fakeSupabase>['client']) => {
-    const session = createSheetSession({ store: supabaseSheetStore(db, 'c1'), example: demoSheet })
+    const session = createSheetSession({ store: supabaseSheetStore(db, 'c1') })
     await session.start()
     return session
   }
