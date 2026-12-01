@@ -1,0 +1,61 @@
+# sheet-maker — D&D Character Creator
+
+Aplicação web pessoal (hobby) para criar e gerenciar fichas de D&D 5e, com regras de 2014 e 2024
+combináveis na mesma ficha. Um único usuário (o Manuel), em desktop e laptop. Não é portfólio.
+
+Ordem de leitura: este arquivo → `local/memoria-do-projeto.md` (estado e decisões) → `local/plano-etapas.md`
+(fases) → os docs abaixo, sob demanda. Análise do Roll20: `local/analise-roll20.md`.
+
+## Documentos de planejamento (raiz)
+
+| Arquivo | Papel | Status |
+|---|---|---|
+| `dnd-sheet-maker.md` | Funcional do MVP: seções da ficha, cálculos, autosave | Vale, **exceto** a parte de SQLite/hospedagem |
+| `dnd-sheet-supabase-doc.md` | Arquitetura: Supabase + Vercel, Auth, RLS, Storage | **Vale** (substitui o SQLite do doc acima) |
+| `dnd-sheet-ui-doc.md` | UI/UX com a ficha 2024 do Roll20 como referência de organização | Vale |
+| `dnd-sheet-doc-2.md` | Expansão: 5eTools, RAG, Ollama, servidor doméstico | Seções 2–3 (Content Engine / 5eTools) = **pós-MVP** (P1). Resto **arquivado** |
+
+## Design
+
+`DESIGN.md` (raiz) é a fonte do visual: paleta, tipografia, formas, movimento, componentes e o que não fazer.
+Toda tela nova segue ele. Mudar o design é mudar o `DESIGN.md` primeiro, com ok do Manuel.
+
+## Stack
+
+Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Lucide · Zod ·
+Supabase (Postgres + Auth + Storage, via `@supabase/supabase-js` e `@supabase/ssr`) · Vercel.
+Versões fixadas (2026-12-01): Node 24 · pnpm 10.30.0 · TypeScript 6.0.3 · Zod 4.6.7 · Vitest 5.1.0.
+Next.js, React, Tailwind e Supabase entram com versão exata a partir da fase 5. TypeScript 7 só quando o
+typescript-eslint (usado pelo `eslint-config-next`) der suporte.
+
+Comandos: `pnpm test` · `pnpm typecheck`.
+
+## Regras do projeto
+
+- Cálculos de D&D em TypeScript puro, fora dos componentes React.
+- Valores derivados não são fonte de verdade no banco. Sobrescrita manual é registrada explicitamente
+  (valor calculado ≠ valor manual), para um recálculo nunca apagar uma personalização.
+- Ficha em `sheet_data` (JSONB) com `schema_version`; colunas próprias só para busca/ordenação.
+- Acesso ao Supabase centralizado em serviços; a UI não conhece detalhes do Supabase.
+- RLS em toda tabela exposta e no Storage (`auth.uid() = user_id`); bucket de imagens privado.
+- Sem cadastro público: a conta é criada à mão no painel do Supabase.
+- Chaves secretas nunca no cliente nem no git; `.env.local` fora do git.
+- Mudança de banco por migration SQL, não só pelo painel.
+- Roll20 é referência de UX, não de código, arte, ícones, textos ou composição literal.
+- Conteúdo de D&D embutido: só SRD 5.1/5.2.1 (CC-BY-4.0) ou o que o Manuel digitar.
+
+## Não introduzir sem pedido explícito
+
+ORM (Prisma etc.) · biblioteca de estado global · dados/rolagem 3D · sistema de efeitos universais ·
+SQLite · 5eTools, RAG, IA · Storybook/Playwright antes da hora · suporte a outros sistemas de RPG.
+
+## Fora do MVP (prioridade baixa)
+
+Rolagem de dados · efeitos ativáveis · experiência mobile (só no fim) · exportação PDF (depois do essencial).
+
+## Onde fica o quê
+
+- `local/`: spec, planos e memória do projeto. Fora do git (no `.gitignore`).
+  Spec e plano não vão para o repositório.
+- Git iniciado em 2026-12-01. Commit só a pedido do Manuel.
+- Código do domínio em `src/modules/characters/`, com os testes ao lado do arquivo.

@@ -1,0 +1,7 @@
+# planos e memória do projeto não vão para o repositório
+local/
+
+node_modules/
+
+.env*
+.claude/settings.local.json
