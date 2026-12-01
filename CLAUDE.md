@@ -44,6 +44,18 @@ Comandos: `pnpm test` · `pnpm typecheck`.
 - Roll20 é referência de UX, não de código, arte, ícones, textos ou composição literal.
 - Conteúdo de D&D embutido: só SRD 5.1/5.2.1 (CC-BY-4.0) ou o que o Manuel digitar.
 
+## Repositório público
+
+O repositório está no GitHub e é público: tudo que entra no git, inclusive o histórico, é lido por qualquer pessoa.
+
+- Nunca no git: chave, token, senha ou `.env*`; URL e ID do projeto Supabase; e-mail ou ID de conta; caminho da
+  máquina; dado pessoal. Configuração entra por variável de ambiente; um exemplo traz só os nomes.
+- A segurança não pode depender de o código ser secreto: RLS em toda tabela e no Storage, cadastro desabilitado,
+  chave `service_role` só no servidor.
+- Dados de teste são inventados ou do personagem, sem nome de pessoa ou de campanha.
+- Texto de livro pago não entra, nem em teste ou exemplo. Texto do SRD entra com a atribuição CC-BY-4.0.
+- Antes de sugerir um commit, conferir o que entra e procurar segredo.
+
 ## Não introduzir sem pedido explícito
 
 ORM (Prisma etc.) · biblioteca de estado global · dados/rolagem 3D · sistema de efeitos universais ·
