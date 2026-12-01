@@ -1,4 +1,5 @@
 import type { CharacterSheet } from '../schema/sheet'
+import type { Spell } from '../schema/spells'
 import { modifierOf, proficiencyBonus } from './abilities'
 import { derive, type Derived } from './derived'
 
@@ -10,6 +11,9 @@ export type Spellcasting = {
   /** passar do limite só avisa */
   over: boolean
 }
+
+/** o que o filtro "Preparadas" mostra: dá para conjurar sem preparar mais nada */
+export const isSpellReady = (spell: Spell): boolean => spell.level === 0 || spell.prepared || spell.alwaysPrepared
 
 export function spellcasting(sheet: CharacterSheet, classId: string): Spellcasting | null {
   const casting = sheet.identity.classes.find((entry) => entry.id === classId)?.casting

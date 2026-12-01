@@ -52,7 +52,7 @@ function full(): CharacterSheet {
       ...sheet.traits,
       conditions: ['poisoned'],
       senses: [{ id: 'v1', name: 'Visão no escuro', rangeM: 18 }, { id: 'v2', name: 'Outro', rangeM: null }],
-      tools: [{ id: 't1', name: 'Ferramenta', ability: 'int', level: 2 }],
+      tools: [{ id: 't1', name: 'Ferramenta', ability: 'int', level: 2, bonus: 0, override: null }],
     },
   }
 }
@@ -236,6 +236,8 @@ describe('parseSheet', () => {
     ['inventory.capacityOverride', -1],
     ['story.noteCategories.0.name', ''],
     ['traits.exhaustion', 7],
+    ['traits.tools.0.bonus', undefined],
+    ['traits.tools.0.override', 1.5],
     ['settings.distanceUnit', 'km'],
   ])('recusa %s = %j e aponta o campo', (path, value) => {
     expect(pathsOf(withValue(path, value))).toContain(path)

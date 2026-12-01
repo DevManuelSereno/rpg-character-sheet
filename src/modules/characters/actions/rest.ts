@@ -56,6 +56,8 @@ export function longRest(sheet: CharacterSheet): CharacterSheet {
       hp: { ...hp, current: hp.max > 0 ? hp.max : hp.current, temp: 0 },
       deathSaves: { successes: 0, failures: 0 },
     },
+    // um nível por descanso, nos dois SRDs
+    traits: { ...sheet.traits, exhaustion: Math.max(0, sheet.traits.exhaustion - 1) },
     resources: recover(sheet.resources, ['short', 'long']),
     spellcasting: { ...sheet.spellcasting, slots, pact: restedPact(sheet.spellcasting.pact) },
   }

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import type { Item } from '../schema/inventory'
 import type { CharacterSheet } from '../schema/sheet'
-import { attunedCount, carryingCapacity, loadStatus, setEquipped, totalWeightKg } from './inventory'
+import { attunement, carryingCapacity, loadStatus, setEquipped, totalWeightKg } from './inventory'
 
 const base = {
   quantity: 1, weightKg: 0, value: { amount: 0, coin: 'gp' as const }, equipped: false,
@@ -104,8 +104,16 @@ describe('equipar', () => {
 })
 
 describe('sintonização', () => {
+  const attuned = (count: number) =>
+    carrying(Array.from({ length: count }, (_, i) => gear(`a${i}`, { requiresAttunement: true, attuned: true })))
+
   test('conta os itens sintonizados', () => {
     const sheet = carrying([gear('a', { requiresAttunement: true, attuned: true }), gear('b', { requiresAttunement: true }), gear('c')])
-    expect(attunedCount(sheet)).toBe(1)
+    expect(attunement(sheet)).toEqual({ count: 1, max: 3, over: false })
+  })
+
+  test('o limite é 3, e passar dele só avisa', () => {
+    expect(attunement(attuned(3))).toEqual({ count: 3, max: 3, over: false })
+    expect(attunement(attuned(4))).toEqual({ count: 4, max: 3, over: true })
   })
 })

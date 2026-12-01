@@ -30,6 +30,7 @@ export function attackDc(sheet: CharacterSheet, attack: Attack): Derived {
 export function damageText(sheet: CharacterSheet, attack: Attack, line: DamageLine): string {
   const modifier = (line.addAbility ? modifierOf(sheet, attack.ability) : 0) + line.bonus
   const dice = line.dice.trim()
-  if (!dice) return modifier < 0 ? formatModifier(modifier) : String(modifier)
+  // sem dados o número já é o dano, que nunca é negativo
+  if (!dice) return String(Math.max(0, modifier))
   return modifier === 0 ? dice : `${dice}${formatModifier(modifier)}`
 }

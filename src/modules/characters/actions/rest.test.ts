@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import type { ClassEntry } from '../schema/identity'
-import type { CharacterSheet } from '../schema/sheet'
+import { parseSheet, type CharacterSheet } from '../schema/sheet'
 import { longRest, shortRest, spendSlot, spendUse } from './rest'
 
 /** o Zumber com tudo gasto */
@@ -66,6 +66,18 @@ describe('descanso longo', () => {
     expect(used(sheet)).toEqual([0, 0, 1])
     expect(slotsUsed(sheet)).toEqual([0, 0])
     expect(sheet.spellcasting.pact?.used).toBe(0)
+  })
+
+  test.each([[3, 2], [1, 0], [0, 0]])('reduz a exaustão de %i para %i', (before, after) => {
+    const sheet = spent()
+    sheet.traits.exhaustion = before
+    expect(longRest(sheet).traits.exhaustion).toBe(after)
+  })
+
+  test('o descanso curto não reduz a exaustão', () => {
+    const sheet = spent()
+    sheet.traits.exhaustion = 3
+    expect(shortRest(sheet).traits.exhaustion).toBe(3)
   })
 
   test('funciona mesmo com zero pontos de vida: nada bloqueia', () => {
@@ -167,6 +179,18 @@ describe('usar um espaço de magia', () => {
     sheet.spellcasting.pact = null
     expect(spendSlot(sheet, 'pact', 1)).toEqual(sheet)
     expect(spendSlot(sheet, 10, 1)).toEqual(sheet)
+  })
+})
+
+describe('as ações devolvem fichas válidas', () => {
+  test.each([
+    ['descanso curto', shortRest],
+    ['descanso longo', longRest],
+    ['recurso', (s: CharacterSheet) => spendUse(s, 'short', -1)],
+    ['espaço', (s: CharacterSheet) => spendSlot(s, 1, 1)],
+    ['pacto', (s: CharacterSheet) => spendSlot(s, 'pact', -1)],
+  ])('%s', (_name, action) => {
+    expect(parseSheet(action(spent())).ok).toBe(true)
   })
 })
 

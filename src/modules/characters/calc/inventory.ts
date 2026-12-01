@@ -5,6 +5,7 @@ import { derive, type Derived } from './derived'
 
 const KG_PER_STRENGTH = 7.5
 const COINS_PER_KG = 100
+const ATTUNEMENT_LIMIT = 3
 /** só um de cada pode estar equipado */
 const ONE_AT_A_TIME: Item['type'][] = ['armor', 'shield']
 
@@ -42,5 +43,8 @@ export function setEquipped(items: Item[], id: string, on: boolean): Item[] {
   })
 }
 
-export const attunedCount = (sheet: CharacterSheet): number =>
-  sheet.inventory.items.filter((item) => item.attuned).length
+/** passar do limite só avisa */
+export function attunement(sheet: CharacterSheet): { count: number; max: number; over: boolean } {
+  const count = sheet.inventory.items.filter((item) => item.attuned).length
+  return { count, max: ATTUNEMENT_LIMIT, over: count > ATTUNEMENT_LIMIT }
+}

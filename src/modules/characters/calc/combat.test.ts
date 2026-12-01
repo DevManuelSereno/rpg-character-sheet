@@ -59,7 +59,10 @@ describe('texto do dano', () => {
 
   test('sem dados, mostra só o número', () => {
     expect(damageText(zumber(), attack(), line({ dice: ' ', addAbility: false, bonus: 3 }))).toBe('3')
-    expect(damageText(zumber(), attack({ ability: 'str' }), line({ dice: '' }))).toBe('−1')
     expect(damageText(zumber(), attack(), line({ dice: '', addAbility: false }))).toBe('0')
+  })
+
+  test('dano sem dados nunca é negativo', () => {
+    expect(damageText(zumber(), attack({ ability: 'str' }), line({ dice: '' }))).toBe('0')
   })
 })

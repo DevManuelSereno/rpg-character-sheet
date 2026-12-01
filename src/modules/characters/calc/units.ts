@@ -18,11 +18,23 @@ export const fromMeters = (meters: number, unit: DistanceUnit): number => round(
 // até duas casas: "1.000" não casa, para não virar 1 sem aviso
 const NUMBER = String.raw`(\d+(?:[.,]\d{1,2})?)`
 const RANGE = new RegExp(String.raw`^${NUMBER}\s*(m|ft|qd)?(?:\s*/\s*${NUMBER}\s*(m|ft|qd)?)?$`, 'i')
+const DISTANCE = new RegExp(String.raw`^([+\-−])?\s*${NUMBER}\s*(m|ft|qd)?$`, 'i')
 const WEIGHT = new RegExp(String.raw`^${NUMBER}\s*(kg|lb)?$`, 'i')
 
 const toNumber = (text: string) => Number(text.replace(',', '.'))
 // sem separador de milhar, para o que a ficha escreve ser lido de volta
 const write = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2, useGrouping: false })
+
+/** uma distância só (deslocamento, sentido), com sinal; em metros, ou null quando não é distância */
+export function parseDistance(input: string, unit: DistanceUnit): number | null {
+  const [, sign, value, label] = DISTANCE.exec(input.trim()) ?? []
+  if (!value) return null
+  const meters = toMeters(toNumber(value), label ? UNIT_BY_LABEL[label.toLowerCase()]! : unit)
+  return sign && sign !== '+' && meters !== 0 ? -meters : meters
+}
+
+export const formatDistance = (meters: number, unit: DistanceUnit): string =>
+  `${write(fromMeters(meters, unit)).replace('-', '−')} ${DISTANCE_LABEL[unit]}`
 
 /** o que não for distância é guardado como texto; vazio é sem alcance */
 export function parseRange(input: string, unit: DistanceUnit): Range | null {

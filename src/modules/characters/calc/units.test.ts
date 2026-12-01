@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import { formatModifier, formatRange, formatWeight, fromMeters, parseRange, parseWeight, toMeters } from './units'
+import {
+  formatDistance,
+  formatModifier,
+  formatRange,
+  formatWeight,
+  fromMeters,
+  parseDistance,
+  parseRange,
+  parseWeight,
+  toMeters,
+} from './units'
 
 const distance = (meters: number, longMeters: number | null = null) => ({ type: 'distance' as const, meters, longMeters })
 
@@ -59,9 +69,35 @@ describe('alcance por extenso', () => {
     expect(formatRange(range, unit)).toBe(expected)
   })
 
-  test('o que foi escrito pela ficha é lido de volta igual', () => {
+  test('valores exatos escritos pela ficha são lidos de volta iguais', () => {
     const range = distance(1500, 3000)
     expect(parseRange(formatRange(range, 'm'), 'm')).toEqual(range)
+  })
+})
+
+describe('distância avulsa', () => {
+  test.each([
+    ['9 m', 'm', 9],
+    ['30 ft', 'm', 9],
+    ['6', 'sq', 9],
+    ['0', 'm', 0],
+    ['+1,5', 'm', 1.5],
+    ['-5 ft', 'm', -1.5],
+    ['−1,5 m', 'ft', -1.5],
+  ] as const)('lê %j (padrão %s)', (input, unit, meters) => {
+    expect(parseDistance(input, unit)).toBe(meters)
+  })
+
+  test.each(['', 'longe', '24/96 m', '1.000 m', '--3 m'])('não entende %j', (input) => {
+    expect(parseDistance(input, 'm')).toBeNull()
+  })
+
+  test('escreve na unidade escolhida, com o menos verdadeiro', () => {
+    expect([formatDistance(9, 'm'), formatDistance(9, 'ft'), formatDistance(-1.5, 'sq')]).toEqual(['9 m', '30 ft', '−1 qd'])
+  })
+
+  test('um valor exato escrito pela ficha é lido de volta igual', () => {
+    expect(parseDistance(formatDistance(-9, 'ft'), 'm')).toBe(-9)
   })
 })
 

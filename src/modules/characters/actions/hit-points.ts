@@ -1,8 +1,9 @@
 import type { CharacterSheet } from '../schema/sheet'
 import type { HitPoints } from '../schema/stats'
 
-/** negativo, NaN e infinito contam como zero; decimal é arredondado para baixo */
-const whole = (amount: number) => (Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0)
+/** negativo, NaN e infinito contam como zero; decimal arredonda para baixo; o teto é o do schema */
+const whole = (amount: number) =>
+  Number.isFinite(amount) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(amount))) : 0
 
 const withHp = (sheet: CharacterSheet, hp: Partial<HitPoints>): CharacterSheet => ({
   ...sheet,
@@ -29,3 +30,24 @@ export function applyHealing(sheet: CharacterSheet, amount: number): CharacterSh
 /** substitui o valor anterior: qual dos dois manter é escolha de quem joga */
 export const setTemporaryHp = (sheet: CharacterSheet, amount: number): CharacterSheet =>
   withHp(sheet, { temp: whole(amount) })
+
+/**
+ * Baixar o máximo apara o atual; zero é "sem PV definido" e não apaga o atual.
+ * Quem ainda não tinha máximo nem atual começa cheio, em vez de caído.
+ */
+export function setMaxHp(sheet: CharacterSheet, amount: number): CharacterSheet {
+  const max = whole(amount)
+  const hp = sheet.combat.hp
+  if (hp.max === 0 && hp.current === 0) return withHp(sheet, { max, current: max })
+  return withHp(sheet, { max, current: max > 0 ? Math.min(hp.current, max) : hp.current })
+}
+
+/** um total igual ao nível volta a ser calculado, para acompanhar o nível */
+export function setHitDiceTotal(sheet: CharacterSheet, classId: string, total: number | null): CharacterSheet {
+  const classes = sheet.identity.classes.map((entry) => {
+    if (entry.id !== classId) return entry
+    const manual = total === null ? null : whole(total)
+    return { ...entry, hitDiceTotal: manual === entry.level ? null : manual }
+  })
+  return { ...sheet, identity: { ...sheet.identity, classes } }
+}

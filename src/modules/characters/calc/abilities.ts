@@ -57,7 +57,8 @@ export function initiative(sheet: CharacterSheet): Derived {
 
 export function toolBonus(sheet: CharacterSheet, toolId: string): Derived | null {
   const tool = sheet.traits.tools.find((candidate) => candidate.id === toolId)
-  return tool ? derive(trained(sheet, tool.ability, tool.level), null) : null
+  if (!tool) return null
+  return derive([...trained(sheet, tool.ability, tool.level), { key: 'bonus', value: tool.bonus }], tool.override)
 }
 
 export const hitDiceTotal = (entry: ClassEntry): Derived =>

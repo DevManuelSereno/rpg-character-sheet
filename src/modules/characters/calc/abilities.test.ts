@@ -171,11 +171,22 @@ describe('iniciativa', () => {
 })
 
 describe('ferramentas', () => {
-  const withTool = (level: 0 | 1 | 2) =>
-    changed((s) => { s.traits.tools = [{ id: 't1', name: 'Ferramenta', ability: 'int', level }] })
+  const withTool = (level: 0 | 1 | 2, bonus = 0, override: number | null = null) =>
+    changed((s) => { s.traits.tools = [{ id: 't1', name: 'Ferramenta', ability: 'int', level, bonus, override }] })
 
   test('soma atributo e proficiência', () => {
     expect([0, 1, 2].map((level) => toolBonus(withTool(level as 0), 't1')?.value)).toEqual([4, 6, 8])
+  })
+
+  test('soma o outro bônus', () => {
+    expect(toolBonus(withTool(1, 1), 't1')).toMatchObject({
+      value: 7,
+      parts: [{ key: 'ability', value: 4 }, { key: 'proficiency', value: 2 }, { key: 'bonus', value: 1 }],
+    })
+  })
+
+  test('aceita valor manual', () => {
+    expect(toolBonus(withTool(1, 1, 0), 't1')).toMatchObject({ calculated: 7, value: 0, overridden: true })
   })
 
   test('ferramenta que não existe não tem bônus', () => {

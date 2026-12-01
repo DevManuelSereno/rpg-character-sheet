@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import type { CharacterSheet } from '../schema/sheet'
 import type { Spell } from '../schema/spells'
-import { spellcasting } from './spells'
+import { isSpellReady, spellcasting } from './spells'
 
 let n = 0
 const spell = (change: Partial<Spell> = {}): Spell => ({
@@ -50,6 +50,17 @@ describe('conjuração por classe', () => {
     expect(spellcasting(sheet, 'nao-existe')).toBeNull()
     sheet.identity.classes[0]!.casting = null
     expect(spellcasting(sheet, 'zumber-1')).toBeNull()
+  })
+})
+
+describe('filtro de preparadas', () => {
+  test.each([
+    ['truque', { level: 0, prepared: false }, true],
+    ['preparada', { prepared: true }, true],
+    ['sempre preparada', { prepared: false, alwaysPrepared: true }, true],
+    ['não preparada', { prepared: false }, false],
+  ])('%s', (_name, change, ready) => {
+    expect(isSpellReady(spell(change))).toBe(ready)
   })
 })
 

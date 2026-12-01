@@ -39,6 +39,15 @@ export const TraitsSchema = z.strictObject({
     perception: OverrideSchema,
   }),
   senses: z.array(z.strictObject({ id: IdSchema, name: NameSchema, rangeM: MeasureSchema.nullable() })),
-  tools: z.array(z.strictObject({ id: IdSchema, name: NameSchema, ability: AbilitySchema, level: ProficiencyLevelSchema })),
+  tools: z.array(
+    z.strictObject({
+      id: IdSchema,
+      name: NameSchema,
+      ability: AbilitySchema,
+      level: ProficiencyLevelSchema,
+      bonus: z.number().int(),
+      override: OverrideSchema,
+    }),
+  ),
   proficiencies: z.strictObject({ weapons: texts, armor: texts, languages: texts, other: texts }),
 })
