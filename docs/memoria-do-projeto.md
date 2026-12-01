@@ -90,6 +90,31 @@ Ficha digital de D&D 5e (2014 + 2024) para uso pessoal, substituindo o PDF edit�
 
 ## Próximos passos (volátil)
 
+00. **Fase 7 planejada e aprovada em 2026-12-01** (`docs/plano-fase-7.md`): revisão inteira no banco, colunas de resumo
+   para a lista, importação manual do `localStorage`, sessão com porta `SheetStore`. **7.1 feita:** migration `characters` aplicada no projeto
+   (`db push --remote`) e `supabase/tests/characters-rls.sql` passou (`pnpm supabase db query --remote -f ...`):
+   dono lê e altera, revisão só o banco incrementa, outro usuário e `anon` sem acesso. **7.2 feita** (531 testes):
+   `state/sheet-store.ts` (porta `SheetStore` com `read`/`write(raw, known)`, versão opaca; adaptador `localSheetStore`)
+   e `sheet-session` assíncrona: um envio por vez, `epoch` ignora resposta de antes de trocar de versão, `flush()`
+   devolve true até a gravação terminar (o aviso ao sair passa a aparecer também com PV pendente). Falta conferir
+   no navegador (Manuel). **Conferido pelo Manuel:** editar e recarregar na mesma
+   guia funciona (a guia anônima ainda mostra o exemplo: o `localStorage` é por navegador, esperado até a 7.4).
+   **7.3 feita** (559 testes): `services/` com `summary.ts` (resumo e `toRow`), `supabase-sheet-store.ts` (versão =
+   `revision`, `update ... eq revision`; normaliza a ordem das chaves do JSONB), `character-service.ts` (listar,
+   criar, duplicar, excluir) e `fake-supabase.ts` (tabela em memória para os testes); tipos gerados em
+   `src/lib/supabase/database.types.ts`. Só testado com o fake: a primeira prova contra o banco real é a 7.4.
+   **7.4 implementada** (563 testes, build ok; falta o teste do Manuel no banco real): `/characters/[id]` (servidor
+   confere sessão e existência; cliente lê e grava pelo `supabaseSheetStore`), `SheetProvider` recebe `store` e relê
+   ao voltar o foco (`focus`, `visibilitychange`, `pageshow`); sessão ganhou `example` opcional, estado
+   `unavailable` e `reload()`; `/` e `src/app/create-example.ts` são **provisórios** (abrem o último personagem ou
+   criam o exemplo) e saem na 7.5. `localSheetStore` só é usado nos testes agora.
+   **Conferido pelo Manuel (banco real):** a edição feita numa janela aparece na janela anônima depois de logar, ou
+   seja, a persistência funciona. Achado: login → `/` que redirecionava para `/characters/[id]` deixava a tela em
+   branco com o "Rendering" do Next rodando (redirecionamento de ação seguido de outro redirecionamento); o `/`
+   provisório agora lista os personagens, sem redirecionar. **Armadilha:** não encadear `redirect()` logo depois do
+   `redirect()` do login; o dashboard da 7.5 deve renderizar em `/` direto.
+   Etapa atual: reconferir o login na janela anônima; depois 7.5 (dashboard e criação).
+
 0. **Fase 6 iniciada em 2026-12-01** a pedido do Manuel (`docs/plano-fase-6.md`): Supabase só na nuvem, login por
    e-mail e senha, variáveis no `.env` (não `.env.local`), `.env.example` só com nomes. Manuel é novo no
    Supabase: ir devagar, explicando cada passo. 6.1 e 6.2 feitas (projeto no Ohio/us-east-2,
@@ -99,7 +124,12 @@ Ficha digital de D&D 5e (2014 + 2024) para uso pessoal, substituindo o PDF edit�
    `src/modules/auth/`, botão "Sair" na barra da ficha; login e saída testados pelo Manuel com a conta real.
    6.5 feita (518 testes, build ok): sem sessão tudo vai a `/login`, com sessão `/login` vai à ficha (`access.ts`,
    `session.ts`, `requireSession` nas páginas); testada pelo Manuel. 6.6 feita: CLI 3.2.0 via `pnpm supabase`, `supabase/`
-   com a migration `baseline` aplicada no projeto (`db push --remote`). Etapa atual: 6.7 (Vercel), só com o ok.
+   com a migration `baseline` aplicada no projeto (`db push --remote`). 6.7 feita: deploy na Vercel (Hobby, repositório
+   importado, só as duas variáveis); Manuel testou na URL pública: sem sessão cai no login, entra, sai. **Fase 6
+   fechada.** Fase 7 só a pedido dele. Site URL e Redirect URLs do Supabase ficam no padrão
+   (localhost): não afetam o login por senha; só ajustar se um dia entrar fluxo por e-mail (recuperação de senha,
+   link mágico) ou login social. Não confirmado: Node 24 nas configurações da Vercel. A ficha segue no `localStorage` de cada
+   navegador; a pendência herdada ("Restaurar o exemplo") fica para a fase 7.
 
 1. Pergunta aberta: adotar Drizzle? O Manuel pediu análise sem concordar por concordar (2026-12-01). Parecer:
    não é necessário no MVP; nunca substituiria o Zod do `sheet_data`. No pós-MVP, o uso que o Manuel quer (ter

@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { Button } from '../../../../components/ui/button'
 import { Panel } from '../../../../components/ui/panel'
 
-export function InvalidSheet({ reason, onRestore }: { reason: string; onRestore: () => void }) {
+/** sem `onRestore` não há exemplo a restaurar: a ficha guardada não é tocada */
+export function InvalidSheet({ reason, onRestore }: { reason: string; onRestore?: () => void }) {
   const [confirming, setConfirming] = useState(false)
   // o foco acompanha a troca de botões, mas não é puxado na primeira vez
   const [returning, setReturning] = useState(false)
@@ -19,11 +20,13 @@ export function InvalidSheet({ reason, onRestore }: { reason: string; onRestore:
           <p className="min-w-0 break-words">{reason}</p>
         </div>
         <p className="mt-3 text-data text-text-muted">
-          Nada foi apagado: o conteúdo continua salvo neste navegador até você decidir.
+          {onRestore
+            ? 'Nada foi apagado: o conteúdo continua salvo neste navegador até você decidir.'
+            : 'Nada foi apagado: o conteúdo continua salvo.'}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {confirming ? (
+          {!onRestore ? null : confirming ? (
             <>
               <p className="w-full text-data">Restaurar o exemplo apaga a ficha salva neste navegador.</p>
               <Button ref={focus} variant="primary" onClick={onRestore}>

@@ -2,14 +2,16 @@
 
 import { SaveIndicator } from '../../../../components/ui/save-indicator'
 import { EditorProvider, useEditor } from '../../state/editor-provider'
+import type { SheetStore } from '../../state/sheet-store'
 import { SheetProvider, useSheetSession } from '../../state/sheet-provider'
 import { InvalidSheet } from './invalid-sheet'
 import { SheetScreen } from './sheet-screen'
 import { SheetSkeleton } from './sheet-skeleton'
+import { UnavailableSheet } from './unavailable-sheet'
 
-export function SheetApp() {
+export function SheetApp({ store }: { store: SheetStore }) {
   return (
-    <SheetProvider>
+    <SheetProvider store={store}>
       <EditorProvider>
         <SheetGate />
       </EditorProvider>
@@ -22,8 +24,9 @@ function SheetGate() {
   const editor = useEditor()
 
   if (snapshot.status === 'loading') return <SheetSkeleton />
+  if (snapshot.status === 'unavailable') return <UnavailableSheet reason={snapshot.reason} onRetry={session.reload} />
   if (snapshot.status === 'invalid') {
-    return <InvalidSheet reason={snapshot.reason} onRestore={session.restoreExample} />
+    return <InvalidSheet reason={snapshot.reason} onRestore={session.canRestore ? session.restoreExample : undefined} />
   }
 
   return (

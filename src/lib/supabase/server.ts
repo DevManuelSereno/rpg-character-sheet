@@ -1,13 +1,14 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { readSupabaseConfig } from './config'
+import type { Database } from './database.types'
 
 // Para Server Components, Server Actions e route handlers. Um cliente novo por requisição, nunca compartilhado.
 export const createClient = async () => {
   const { url, publishableKey } = readSupabaseConfig()
   const cookieStore = await cookies()
 
-  return createServerClient(url, publishableKey, {
+  return createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {
