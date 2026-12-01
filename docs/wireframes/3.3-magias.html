@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.3: aba Magias</title>
+<meta name="description" content="Wireframe da aba Magias: conjuração, círculos, espaços, preparadas e editor.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body>
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.3</strong>
+  <fieldset><legend>Mostrar estado</legend>
+    <button type="button" data-demo="normal">Normal</button>
+    <button type="button" data-demo="open">Linha aberta</button>
+    <button type="button" data-demo="edit">Editando</button>
+    <button type="button" data-demo="new">Nova magia</button>
+    <button type="button" data-demo="slots">Editando espaços</button>
+    <button type="button" data-demo="modal">Ajuste da conjuração</button>
+    <button type="button" data-demo="multi">Multiclasse</button>
+    <button type="button" data-demo="empty">Sem magias</button>
+  </fieldset>
+  <fieldset><legend>Notas</legend>
+    <button type="button" id="notes-toggle" aria-pressed="true">Mostrar</button>
+  </fieldset>
+  <span>A aba funciona de verdade, sem salvar nada: recarregar volta ao começo.</span>
+</div>
+
+<header class="appbar">
+  <button type="button" disabled>← Personagens</button>
+  <span class="spacer"></span>
+  <button type="button" disabled>Duplicar</button>
+  <button type="button" disabled>Configurações da ficha</button>
+</header>
+
+<main>
+  <h1 class="sr">Ficha de Zumber, aba Magias</h1>
+  <div class="ph">Cabeçalho (identidade, pontos de vida, atributos, CA e deslocamento): ver o 3.1</div>
+
+  <div class="cols">
+    <div class="stack left"><div class="ph">Perícias e proficiências: ver o 3.1</div></div>
+
+    <div class="center">
+      <div class="tabs" role="tablist" aria-label="Seções da ficha">
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Combate</button>
+        <button type="button" role="tab" aria-selected="true" aria-controls="spells" id="tab-spells">Magias</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Inventário</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Características</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Anotações</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Sobre</button>
+      </div>
+      <div role="tabpanel" id="spells" aria-labelledby="tab-spells">
+        <h2 class="sr">Magias</h2>
+        <div class="tabpanel">
+          <section class="sec casting" aria-label="Conjuração" id="casting" style="position:relative"></section>
+          <div class="tools" style="position:relative;padding-top:0">
+            <span class="mark">2</span>
+            <label for="q">Buscar</label>
+            <input id="q" type="search" placeholder="Nome da magia">
+            <span id="filters" class="row"></span>
+            <button type="button" class="push" id="new-spell">+ Nova magia</button>
+          </div>
+          <div id="levels" class="stack"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack right"><div class="ph">Recursos, defesas, condições e sentidos: ver o 3.1</div></div>
+  </div>
+</main>
+
+<div class="autosave" role="status" id="autosave">✓ Salvo</div>
+
+<dialog id="adv" aria-labelledby="adv-title">
+  <form id="adv-form" novalidate>
+    <h3 id="adv-title"></h3>
+    <label style="margin-top:10px">Atributo de conjuração<select id="adv-attr"></select></label>
+    <div class="dlg-block"><div id="adv-dc"></div>
+      <label class="check"><input type="checkbox" id="dc-on"> Usar uma CD minha</label>
+      <label id="dc-field" hidden>Minha CD<input id="dc-val" inputmode="numeric"></label></div>
+    <div class="dlg-block"><div id="adv-atk"></div>
+      <label class="check"><input type="checkbox" id="atk-on"> Usar um bônus de ataque meu</label>
+      <label id="atk-field" hidden>Meu bônus<input id="atk-val" inputmode="numeric"></label></div>
+    <div class="dlg-block"><label>Limite de magias preparadas (opcional)<input id="adv-max" inputmode="numeric"></label></div>
+    <div class="err" id="adv-err" role="alert"></div>
+    <div class="foot"><button type="button" id="adv-cancel">Cancelar</button><button type="submit" class="primary">Aplicar</button></div>
+  </form>
+</dialog>
+
+<ol class="notes" aria-label="Notas do wireframe">
+  <li><b>Conjuração.</b> Uma linha por classe que conjura, com atributo, CD, bônus de ataque e preparadas. A engrenagem mostra a conta, permite valores seus e um limite de preparadas. Passar do limite avisa, mas não impede.</li>
+  <li><b>Busca e filtro.</b> Por nome, preparadas, concentração ou ritual. "+ Nova magia" começa um rascunho em qualquer círculo.</li>
+  <li><b>Círculos.</b> Os espaços ficam no título do círculo: cada clique gasta ou recupera um, e o descanso longo (no cabeçalho) recupera todos. O lápis ao lado muda o total, digitado à mão. Um círculo aparece se tiver magia ou espaço.</li>
+  <li><b>Linha.</b> O botão quadrado à esquerda prepara a magia (★ = sempre preparada, fora da contagem; truques não têm). C = concentração, R = ritual. Com o centro largo, aparecem tempo e duração.</li>
+  <li><b>Acerto e CD</b> vêm da classe da magia; o dano é texto, só para consulta. Um ataque na aba Combate continua cadastrado à mão (decisão do 3.2).</li>
+  <li><b>Editor.</b> O mesmo comportamento do 3.2: um por vez, aviso antes de perder alteração, Esc cancela.</li>
+  <li><b>Dados.</b> CD 14, Inteligência, +6 e Toque Arrepiante vêm da ficha e das amostras. Itens com * são exemplos, inclusive os espaços.</li>
+</ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const MODS = { 'Força': -1, 'Destreza': 2, 'Constituição': 4, 'Inteligência': 4, 'Sabedoria': 3, 'Carisma': 3 };
+const PB = 2;
+const SCHOOLS = ['Abjuração', 'Adivinhação', 'Conjuração', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'];
+const levelName = n => n === 0 ? 'Truques' : n + 'º círculo';
+
+const spell = o => ({ level: 0, school: 'Evocação', cls: 'mago', rules: '2024', time: 'Ação', range: '', target: '', duration: 'Instantânea', v: true, s: true, m: false, material: '', ritual: false, conc: false, always: false, prepared: false, resolve: 'none', save: 'Destreza', effect: '', desc: 'Exemplo de descrição da magia, escrita por quem preenche a ficha.', ...o });
+const seed = () => ({
+  casters: [{ id: 'mago', name: 'Mago', attr: 'Inteligência', dc: null, atk: null, max: 7 }],
+  slots: { 1: { total: 4, left: 3 }, 2: { total: 2, left: 2 } },
+  pact: null,
+  spells: [
+    spell({ name: 'Toque Arrepiante', school: 'Necromancia', range: '36 m', resolve: 'attack', effect: '1d8+4' }),
+    spell({ name: 'Luz *', range: 'Toque', duration: '1 hora', s: false, m: true, material: 'um vaga-lume' }),
+    spell({ name: 'Mãos Mágicas *', school: 'Conjuração', range: '9 m', duration: '1 minuto' }),
+    spell({ name: 'Mísseis Mágicos *', level: 1, range: '36 m', effect: '3 × 1d4+1', prepared: true }),
+    spell({ name: 'Armadura Arcana *', level: 1, school: 'Abjuração', range: 'Toque', duration: '8 horas', m: true, material: 'couro curtido', prepared: true }),
+    spell({ name: 'Detectar Magia *', level: 1, school: 'Adivinhação', range: 'Pessoal', duration: 'até 10 minutos', conc: true, ritual: true, always: true }),
+    spell({ name: 'Escudo Arcano *', level: 1, school: 'Abjuração', time: 'Reação', range: 'Pessoal', duration: '1 rodada' }),
+    spell({ name: 'Imobilizar Pessoa *', level: 2, school: 'Encantamento', range: '18 m', duration: 'até 1 minuto', conc: true, resolve: 'save', save: 'Sabedoria', m: true, material: 'um pedaço de ferro', prepared: true }),
+    spell({ name: 'Passo Nebuloso *', level: 2, school: 'Conjuração', time: 'Ação bônus', range: 'Pessoal', s: false, prepared: true })
+  ]
+});
+let data = seed(), open = new Set(), closed = new Set(), editing = null, filter = 'Tudo', query = '', slotEdit = null;
+
+/* ---------- cálculos de exemplo (no app, ficam fora da interface) ---------- */
+const caster = id => data.casters.find(c => c.id === id);
+const calcDc = attr => 8 + PB + MODS[attr];
+const calcAtk = attr => PB + MODS[attr];
+const preparedCount = id => data.spells.filter(s => s.cls === id && s.level > 0 && s.prepared && !s.always).length;
+function resolveText(s) {
+  const c = caster(s.cls);
+  if (s.resolve === 'none') return '—';
+  if (!c) return s.resolve === 'attack' ? 'Ataque' : 'Salv. ' + s.save.slice(0, 3).toUpperCase();
+  return s.resolve === 'attack' ? sign(c.atk ?? calcAtk(c.attr)) : `CD ${c.dc ?? calcDc(c.attr)}<small>${s.save.slice(0, 3).toUpperCase()}</small>`;
+}
+
+/* ---------- desenho ---------- */
+const pips = (id, pool, label) => `<span class="pips" role="group" aria-label="${label}">${Array.from({ length: pool.total }, (_, i) =>
+  `<button type="button" data-pip="${id}" data-i="${i}" aria-pressed="${i < pool.left}" aria-label="${label}, ${i + 1} de ${pool.total}: ${i < pool.left ? 'disponível' : 'gasto'}"></button>`).join('')}</span><span class="num muted">${pool.left}/${pool.total}</span>`;
+
+function lineHtml(s) {
+  const i = data.spells.indexOf(s), isOpen = open.has(s);
+  const prep = s.level === 0 ? '<span class="prep-gap"></span>'
+    : s.always ? `<button type="button" class="prep always" aria-disabled="true" aria-label="${esc(s.name)}: sempre preparada" title="Sempre preparada">★</button>`
+    : `<button type="button" class="prep" data-prep="${i}" aria-pressed="${s.prepared}" aria-label="Preparada: ${esc(s.name)}" title="${s.prepared ? 'Preparada' : 'Não preparada'}">${s.prepared ? '✓' : ''}</button>`;
+  const comps = [s.v && 'V', s.s && 'S', s.m && 'M' + (s.material ? ` (${esc(s.material)})` : '')].filter(Boolean).join(', ') || '—';
+  const facts = [['Tempo', s.time], ['Alcance', s.range], ['Alvo ou área', s.target], ['Duração', s.duration], ['Componentes', comps, true], ['Classe', caster(s.cls)?.name ?? 'Outra origem'], ['Regras', s.rules]];
+  return `<li><div class="line">${prep}<button type="button" class="line-main" data-open="${i}" aria-expanded="${isOpen}">
+      <span class="nm">${esc(s.name)}${s.conc ? '<span class="tag-s" title="Concentração">C<span class="sr">oncentração</span></span>' : ''}${s.ritual ? '<span class="tag-s" title="Ritual">R<span class="sr">itual</span></span>' : ''}<small>${s.school} · ${esc(s.time)}</small></span>
+      <span class="col-wide">${esc(s.time)}</span><span class="col-wide">${esc(s.duration)}</span>
+      <span class="num">${esc(s.range) || '—'}</span><span class="num hit">${resolveText(s)}</span><span class="num">${esc(s.effect) || '—'}</span><span class="chev" aria-hidden="true">▾</span></button>
+      <button type="button" data-edit="${i}" aria-label="Editar ${esc(s.name)}">✎</button></div>
+    ${isOpen ? `<div class="desc"><dl class="facts">${facts.map(([k, v, safe]) => `<div><dt>${k}</dt><dd>${safe ? v : esc(v) || '—'}</dd></div>`).join('')}</dl><p>${esc(s.desc) || '<span class="muted">Sem descrição.</span>'}</p></div>` : ''}</li>`;
+}
+
+const matches = s => s.name.toLowerCase().includes(query) && ({ 'Tudo': true, 'Preparadas': s.level === 0 || s.prepared || s.always, 'Concentração': s.conc, 'Ritual': s.ritual })[filter];
+
+function render() {
+  const keep = editing && $('#editor');
+  $('#casting').innerHTML = '<span class="mark">1</span>' + (data.casters.length ? data.casters.map(c => {
+    const n = preparedCount(c.id), over = c.max !== null && n > c.max;
+    return `<div class="cast"><div><b>${c.name}</b><div class="muted">${c.attr}</div></div>
+      <div class="val"><span class="cap">CD</span><b class="num">${c.dc ?? calcDc(c.attr)}</b>${c.dc !== null ? `<small class="ovr">✎ calc. ${calcDc(c.attr)}</small>` : ''}</div>
+      <div class="val"><span class="cap">Ataque</span><b class="num">${sign(c.atk ?? calcAtk(c.attr))}</b>${c.atk !== null ? `<small class="ovr">✎ calc. ${sign(calcAtk(c.attr))}</small>` : ''}</div>
+      <div class="val ${over ? 'over' : ''}"><span class="cap">Preparadas</span><b class="num">${n}${c.max !== null ? ' / ' + c.max : ''}</b>${over ? '<small>acima do limite</small>' : ''}</div>
+      <button type="button" class="gear" data-gear="${c.id}" aria-label="Ajustar a conjuração de ${c.name}">⚙</button></div>`;
+  }).join('') : '<div class="empty"><span>Nenhuma classe conjuradora. Marque uma na identidade para ver CD, ataque e preparadas.</span></div>');
+
+  const levels = [...Array(10).keys()].filter(n => data.spells.some(s => s.level === n) || data.slots[n]?.total || editing?.item.level === n || slotEdit === n);
+  let shown = 0;
+  let html = levels.map(n => {
+    const all = data.spells.filter(s => s.level === n), list = all.filter(matches);
+    const isDraft = editing?.isNew && editing.item.level === n;
+    const narrowed = query || filter !== 'Tudo';
+    if (narrowed && !list.length && !isDraft) return '';
+    shown += list.length + (isDraft ? 1 : 0);
+    const isClosed = closed.has(n) && !narrowed && !isDraft;
+    const pool = data.slots[n];
+    return `<section class="sec spell" data-level="${n}" style="position:relative">${n === 1 ? '<span class="mark">3</span>' : ''}
+      <div class="sec-head"><h3><button type="button" class="sec-toggle" data-collapse="${n}" aria-expanded="${!isClosed}"><span aria-hidden="true">${isClosed ? '▸' : '▾'}</span>${levelName(n)}<span class="count">${all.length}</span></button></h3>
+        ${n ? `<div class="slots">${pool?.total ? pips(n, pool, `Espaços de ${n}º círculo`) : '<span class="muted">sem espaços</span>'}<button type="button" class="edit" data-slots="${n}" aria-expanded="${slotEdit === n}" aria-label="Mudar o total de espaços de ${n}º círculo">✎</button></div>` : ''}
+        <button type="button" class="add" data-add="${n}" aria-label="Adicionar em ${levelName(n)}">+</button></div>
+      ${slotEdit === n ? `<form class="slot-edit" data-form="${n}" novalidate><label for="slot-total">Total de espaços</label><input id="slot-total" inputmode="numeric" value="${pool?.total ?? 0}"><button type="submit" class="primary">Salvar</button><button type="button" data-slot-cancel>Cancelar</button><span class="err" role="alert"></span></form>` : ''}
+      ${isClosed ? '' : `${list.length ? `<div class="colhead cap" aria-hidden="true"><span>Nome</span><span class="col-wide">Tempo</span><span class="col-wide">Duração</span><span>Alcance</span><span>Acerto/CD</span><span>Efeito</span><span></span></div>` : ''}
+        ${isDraft ? '<div class="slot"></div>' : ''}
+        <ul class="rows">${list.map(s => editing?.original === s ? '<li class="slot"></li>' : lineHtml(s)).join('')}</ul>
+        ${!all.length && !isDraft ? `<div class="empty"><span>Nenhuma magia de ${levelName(n)}.</span><button type="button" data-add="${n}">Adicionar magia</button></div>` : ''}`}
+    </section>`;
+  }).join('');
+  if (data.pact && filter === 'Tudo' && !query) html += `<section class="sec"><div class="sec-head"><h3><span class="sec-toggle">Magia de pacto *<span class="count">${data.pact.level}º círculo</span></span></h3><div class="slots">${pips('pact', data.pact, 'Espaços de pacto')}</div></div><div class="empty">Espaços separados, que voltam no descanso curto.</div></section>`;
+  if ((query || filter !== 'Tudo') && !shown) html = `<div class="sec empty"><span>Nenhuma magia ${query ? `com “${esc(query)}”` : 'neste filtro'}.</span><button type="button" data-clear>Limpar busca e filtro</button></div>`;
+  if (!data.spells.length && !levels.length) html = '<div class="sec empty"><span>Nenhuma magia. Truques e magias ficam aqui, separados por círculo, com os espaços ao lado.</span><button type="button" data-add="0">Adicionar a primeira magia</button></div>';
+  const next = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => !levels.includes(n));
+  if (next && !query && filter === 'Tudo') html += `<div><button type="button" data-newlevel="${next}">+ Espaços de ${next}º círculo</button></div>`;
+  $('#levels').innerHTML = html;
+  if (editing) $('.slot')?.append(keep || buildEditor());
+  $('#filters').innerHTML = ['Tudo', 'Preparadas', 'Concentração', 'Ritual'].map(f =>
+    `<button type="button" class="chipbtn" data-filter="${f}" aria-pressed="${filter === f}">${f}</button>`).join('');
+}
+
+/* ---------- editor na própria linha ---------- */
+const opts = (list, sel) => list.map(o => `<option ${o === sel ? 'selected' : ''}>${o}</option>`).join('');
+const field = (label, name, value, extra = '') => `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
+const check = (label, name, on) => `<label class="check"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}> ${label}</label>`;
+
+function buildEditor() {
+  const { item: s, isNew } = editing;
+  const f = document.createElement('form');
+  f.id = 'editor'; f.className = 'editor'; f.noValidate = true; f.style.position = 'relative';
+  f.setAttribute('aria-label', isNew ? 'Nova magia' : 'Editar ' + s.name);
+  f.innerHTML = `<span class="mark">6</span>${isNew ? '<span class="draft">Rascunho: só entra na ficha ao salvar</span>' : ''}
+    <div class="fields">
+      <label>Nome<input name="name" value="${esc(s.name)}" aria-describedby="e-name"><span class="err" id="e-name"></span></label>
+      <label>Círculo<select name="level">${[...Array(10).keys()].map(n => `<option value="${n}" ${n === s.level ? 'selected' : ''}>${n ? n + 'º' : 'Truque'}</option>`).join('')}</select></label>
+      <label>Escola<select name="school">${opts(SCHOOLS, s.school)}</select></label>
+      <label>Classe<select name="cls">${data.casters.map(c => `<option value="${c.id}" ${c.id === s.cls ? 'selected' : ''}>${c.name}</option>`).join('')}<option value="" ${caster(s.cls) ? '' : 'selected'}>Outra origem</option></select></label>
+      <label>Regras<select name="rules">${opts(['2024', '2014', 'Própria'], s.rules)}</select></label>
+    </div>
+    <div class="fields">
+      ${field('Tempo de conjuração', 'time', s.time, 'list="times"')}
+      ${field('Alcance', 'range', s.range, 'placeholder="18 m, 60 ft ou 4 qd"')}
+      ${field('Alvo ou área', 'target', s.target)}
+      ${field('Duração', 'duration', s.duration)}
+      <datalist id="times"><option>Ação</option><option>Ação bônus</option><option>Reação</option><option>1 minuto</option><option>10 minutos</option></datalist>
+    </div>
+    <fieldset><legend>Componentes e marcas</legend>
+      <div class="checks">${check('Verbal', 'v', s.v)}${check('Somático', 's', s.s)}${check('Material', 'm', s.m)}${check('Concentração', 'conc', s.conc)}${check('Ritual', 'ritual', s.ritual)}<span data-leveled>${check('Sempre preparada', 'always', s.always)}</span></div>
+      <label data-material>Material<input name="material" value="${esc(s.material)}"></label>
+    </fieldset>
+    <div class="fields">
+      <label>Resolve com<select name="resolve"><option value="none">Nada</option><option value="attack" ${s.resolve === 'attack' ? 'selected' : ''}>Ataque de magia</option><option value="save" ${s.resolve === 'save' ? 'selected' : ''}>Salvaguarda do alvo</option></select></label>
+      <label data-save>Salvaguarda<select name="save">${opts(Object.keys(MODS), s.save)}</select></label>
+      ${field('Dano ou cura', 'effect', s.effect, 'placeholder="3d6"')}
+    </div>
+    <label>Descrição<textarea name="desc" rows="4">${esc(s.desc)}</textarea></label>
+    <div class="err" id="e-guard" role="alert"></div>
+    <div class="foot">${isNew ? '' : '<span id="danger"><button type="button" id="remove">Remover</button></span>'}<span class="push"></span><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Salvar</button></div>`;
+
+  const refresh = () => {
+    $('[data-material]', f).hidden = !f.elements.m.checked;
+    $('[data-save]', f).hidden = f.elements.resolve.value !== 'save';
+    $('[data-leveled]', f).hidden = f.elements.level.value === '0';
+  };
+  f.oninput = () => { editing.dirty = true; $('#e-guard', f).textContent = ''; refresh(); };
+  f.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = {};
+    $$('[name]', f).forEach(el => v[el.name] = el.type === 'checkbox' ? el.checked : el.value);
+    v.level = Number(v.level);
+    if (!v.name.trim()) { const n = f.elements.namedItem('name'); n.setAttribute('aria-invalid', 'true'); $('#e-name', f).textContent = 'Dê um nome para salvar.'; return n.focus(); }
+    const target = editing.original || {};
+    Object.assign(target, editing.item, v);
+    if (isNew) data.spells.push(target);
+    editing = null; closed.delete(target.level); render(); saved();
+    $(`[data-edit="${data.spells.indexOf(target)}"]`)?.focus();
+  };
+  f.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'cancel') closeEditor();
+    if (b.id === 'remove') { $('#danger', f).innerHTML = `<span class="row"><span>Remover <b>${esc(editing.original.name)}</b>?</span><button type="button" class="primary" id="yes">Remover</button><button type="button" id="no">Manter</button></span>`; $('#yes', f).focus(); }
+    if (b.id === 'no') { $('#danger', f).innerHTML = '<button type="button" id="remove">Remover</button>'; $('#remove', f).focus(); }
+    if (b.id === 'yes') { const level = editing.original.level; data.spells.splice(data.spells.indexOf(editing.original), 1); editing = null; render(); saved(); ($(`[data-add="${level}"]`) || $('#new-spell')).focus(); }
+  };
+  queueMicrotask(refresh);
+  return f;
+}
+
+/* fecha o editor sem alteração; com alteração, avisa e não deixa seguir */
+function guard() {
+  if (!editing) return true;
+  if (editing.dirty) { $('#e-guard').textContent = 'Salve ou cancele esta magia antes de continuar.'; $('#editor [name=name]').focus(); return false; }
+  editing = null; $('#editor')?.replaceWith(); // o botão #remove sombreia form.remove()
+  return true;
+}
+function startEditor(original, level = 0) {
+  if (!guard()) return;
+  const item = original ? { ...original } : spell({ name: '', level, desc: '', cls: data.casters[0]?.id ?? '' });
+  editing = { item, original, isNew: !original, dirty: false };
+  filter = 'Tudo'; query = ''; slotEdit = null; $('#q').value = ''; closed.delete(item.level);
+  render();
+  $('#editor [name=name]').focus();
+}
+function closeEditor() {
+  const { original, item } = editing;
+  editing = null; render();
+  (original ? $(`[data-edit="${data.spells.indexOf(original)}"]`) : $(`[data-add="${item.level}"]`) || $('#new-spell'))?.focus();
+}
+
+/* ---------- ajuste da conjuração ---------- */
+let modalId, modalOpener;
+const kv = rows => rows.map(([k, n]) => `<div class="kv"><span>${k}</span><b class="num">${n}</b></div>`).join('');
+function drawCalc() {
+  const attr = $('#adv-attr').value;
+  $('#adv-dc').innerHTML = kv([['Base', 8], ['Bônus de proficiência', sign(PB)], ['Modificador de ' + attr, sign(MODS[attr])], ['CD calculada', calcDc(attr)]]);
+  $('#adv-atk').innerHTML = kv([['Ataque calculado (proficiência + modificador)', sign(calcAtk(attr))]]);
+}
+function openModal(id) {
+  const c = caster(id); modalId = id;
+  $('#adv-title').textContent = 'Conjuração de ' + c.name;
+  $('#adv-attr').innerHTML = opts(Object.keys(MODS), c.attr);
+  drawCalc();
+  for (const [key, val, calc] of [['dc', c.dc, calcDc(c.attr)], ['atk', c.atk, calcAtk(c.attr)]]) {
+    $(`#${key}-on`).checked = val !== null; $(`#${key}-field`).hidden = val === null; $(`#${key}-val`).value = val ?? calc;
+  }
+  $('#adv-max').value = c.max ?? ''; $('#adv-err').textContent = ''; $$('#adv [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+  $('#adv').showModal();
+}
+$('#adv-attr').onchange = drawCalc;
+['dc', 'atk'].forEach(k => $(`#${k}-on`).onchange = e => { $(`#${k}-field`).hidden = !e.target.checked; if (e.target.checked) $(`#${k}-val`).focus(); });
+$('#adv-cancel').onclick = () => $('#adv').close();
+$('#adv-form').onsubmit = e => {
+  e.preventDefault();
+  $$('#adv [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+  const read = (input, on, msg, re) => {
+    if (!on) return { ok: true, value: null };
+    const raw = input.value.trim().replace('−', '-');
+    if (re.test(raw)) return { ok: true, value: Number(raw) };
+    input.setAttribute('aria-invalid', 'true'); $('#adv-err').textContent = msg; input.focus(); return { ok: false };
+  };
+  const dc = read($('#dc-val'), $('#dc-on').checked, 'A CD é um número inteiro, como 15.', /^\d+$/); if (!dc.ok) return;
+  const atk = read($('#atk-val'), $('#atk-on').checked, 'O bônus é um número inteiro, como 7.', /^[+-]?\d+$/); if (!atk.ok) return;
+  const max = read($('#adv-max'), $('#adv-max').value.trim() !== '', 'O limite é um número inteiro, ou fica vazio.', /^\d+$/); if (!max.ok) return;
+  Object.assign(caster(modalId), { attr: $('#adv-attr').value, dc: dc.value, atk: atk.value, max: max.value });
+  $('#adv').close(); render(); saved(); $(`[data-gear="${modalId}"]`).focus();
+};
+$('#adv').addEventListener('close', () => $(`[data-gear="${modalId}"]`)?.focus());
+
+/* ---------- eventos da aba ---------- */
+let timer;
+function saved() { const s = $('#autosave'); s.textContent = '… Salvando'; clearTimeout(timer); timer = setTimeout(() => s.textContent = '✓ Salvo', 700); }
+const refocus = sel => $(sel)?.focus();
+$('#spells').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.closest('#editor')) return;
+  const d = b.dataset;
+  if (d.open !== undefined) { const s = data.spells[d.open]; open.has(s) ? open.delete(s) : open.add(s); render(); refocus(`[data-open="${d.open}"]`); }
+  else if (d.edit !== undefined) startEditor(data.spells[d.edit]);
+  else if (d.add !== undefined) startEditor(null, Number(d.add));
+  else if (b.id === 'new-spell') startEditor(null, 1);
+  else if (d.prep !== undefined) { const s = data.spells[d.prep]; s.prepared = !s.prepared; render(); saved(); refocus(`[data-prep="${d.prep}"]`); }
+  else if (d.pip !== undefined) {
+    // cada clique gasta ou recupera um espaço só
+    const pool = d.pip === 'pact' ? data.pact : data.slots[d.pip];
+    pool.left += b.getAttribute('aria-pressed') === 'true' ? -1 : 1; render(); saved(); refocus(`[data-pip="${d.pip}"][data-i="${d.i}"]`);
+  }
+  else if (d.slots) { slotEdit = slotEdit === Number(d.slots) ? null : Number(d.slots); render(); refocus(slotEdit ? '#slot-total' : `[data-slots="${d.slots}"]`); }
+  else if (d.slotCancel !== undefined) closeSlots();
+  else if (d.newlevel) { slotEdit = Number(d.newlevel); render(); refocus('#slot-total'); }
+  else if (d.gear) openModal(d.gear);
+  else if (d.collapse !== undefined) {
+    const n = Number(d.collapse);
+    if (editing && (editing.original ?? editing.item).level === n && !guard()) return;
+    closed.has(n) ? closed.delete(n) : closed.add(n); render(); refocus(`[data-collapse="${n}"]`);
+  }
+  else if (d.filter) { if (!guard()) return; filter = d.filter; render(); refocus(`[data-filter="${d.filter}"]`); }
+  else if (d.clear !== undefined) { query = ''; filter = 'Tudo'; $('#q').value = ''; render(); $('#q').focus(); }
+});
+function closeSlots() { const n = slotEdit; slotEdit = null; render(); ($(`[data-slots="${n}"]`) || $('#new-spell')).focus(); }
+$('#spells').addEventListener('submit', e => {
+  const f = e.target.closest('[data-form]'); if (!f) return;
+  e.preventDefault();
+  const input = $('input', f), n = Number(f.dataset.form), v = Number(input.value);
+  if (!/^\d+$/.test(input.value.trim()) || v > 9) { input.setAttribute('aria-invalid', 'true'); $('.err', f).textContent = 'Use um número de 0 a 9.'; return input.focus(); }
+  const used = data.slots[n] ? data.slots[n].total - data.slots[n].left : 0;
+  data.slots[n] = { total: v, left: Math.max(0, v - used) };
+  saved(); closeSlots();
+});
+$('#spells').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('[data-form]')) { e.preventDefault(); closeSlots(); } });
+$('#q').oninput = e => {
+  const text = e.target.value;
+  if (!guard()) { e.target.value = ''; return; }
+  query = text.trim().toLowerCase(); render();
+};
+
+/* ---------- estados prontos para revisão ---------- */
+function demo(name) {
+  if ($('#adv').open) $('#adv').close();
+  data = seed(); open = new Set(); closed = new Set(); editing = null; filter = 'Tudo'; query = ''; slotEdit = null; $('#q').value = '';
+  if (name === 'empty') { data.spells = []; data.slots = {}; data.casters = []; }
+  if (name === 'open') open.add(data.spells[7]);
+  if (name === 'multi') {
+    data.casters.push({ id: 'clerigo', name: 'Clérigo *', attr: 'Sabedoria', dc: 14, atk: null, max: 1 });
+    data.pact = { level: 1, total: 2, left: 1 };
+    data.spells.push(spell({ name: 'Orientação *', cls: 'clerigo', school: 'Adivinhação', range: 'Toque', duration: 'até 1 minuto', conc: true }),
+      spell({ name: 'Bênção *', level: 1, cls: 'clerigo', school: 'Encantamento', range: '9 m', duration: 'até 1 minuto', conc: true, prepared: true }),
+      spell({ name: 'Curar Ferimentos *', level: 1, cls: 'clerigo', school: 'Abjuração', range: 'Toque', effect: '2d8+3', prepared: true }));
+  }
+  render();
+  if (name === 'edit') startEditor(data.spells[7]);
+  if (name === 'new') startEditor(null, 1);
+  if (name === 'slots') $('[data-slots="1"]').click();
+  if (name === 'modal') $('[data-gear="mago"]').click();
+}
+$$('[data-demo]').forEach(b => b.onclick = () => demo(b.dataset.demo));
+$('#notes-toggle').onclick = e => e.target.setAttribute('aria-pressed', !document.body.classList.toggle('no-notes'));
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.1: estrutura e cabeçalho</title>
+<meta name="description" content="Wireframe da ficha: estrutura geral, colunas, navegação e cabeçalho.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body data-state="normal">
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.1</strong>
+  <fieldset><legend>Estado</legend>
+    <button type="button" data-set="state" data-val="normal" aria-pressed="true">Normal</button>
+    <button type="button" data-set="state" data-val="edit" aria-pressed="false">Editando identidade</button>
+    <button type="button" data-set="state" data-val="down" aria-pressed="false">Com 0 PV</button>
+  </fieldset>
+  <fieldset><legend>Notas</legend>
+    <button type="button" id="notes-toggle" aria-pressed="true">Mostrar</button>
+  </fieldset>
+  <span>Funcionam: estes controles, as abas, o lápis e o recolher das perícias. O resto é desenho.</span>
+</div>
+
+<header class="appbar">
+  <button type="button">← Personagens</button>
+  <span class="spacer"></span>
+  <button type="button">Duplicar</button>
+  <button type="button">Configurações da ficha</button>
+</header>
+
+<main>
+  <h1 class="sr">Ficha de Zumber</h1>
+
+  <div class="head">
+    <div class="head-top">
+    <section class="panel id" aria-label="Identidade">
+      <span class="mark">1</span>
+      <div class="ident" id="id-view">
+        <div class="portrait">retrato<span class="lvl">3</span></div>
+        <div class="grow">
+          <h2>Zumber <small class="muted">Ele/Dele</small></h2>
+          <div>Mago (Necromancia) 3</div>
+          <div>Yuan-ti Puro-Sangue</div>
+          <div class="muted">Antecedente: — · Tendência: —</div>
+          <div class="muted num">XP 0 / 2700</div>
+          <div>Bônus de proficiência <span class="chip num"><b>+2</b></span></div>
+        </div>
+        <div class="id-side">
+          <button type="button" id="edit-id" aria-label="Editar identidade">✎</button>
+          <button type="button" class="wide push-down" aria-pressed="false">Inspiração</button>
+          <div class="init"><span>Iniciativa <b class="num">+2</b></span><button type="button" aria-label="Ajustar a iniciativa">⚙</button></div>
+        </div>
+      </div>
+
+      <form class="form" id="id-form" hidden>
+        <div class="r4">
+          <label>Nome<input value="Zumber"></label>
+          <label>Nome do jogador<input></label>
+          <label>Pronomes<input></label>
+          <label>Tendência<input></label>
+        </div>
+        <div class="cls">
+          <label>Classe<input value="Mago"></label>
+          <label>Subclasse<input value="Necromancia"></label>
+          <label>Nível<input value="3" inputmode="numeric"></label>
+          <label>Regras<select><option>2024</option><option>2014</option></select></label>
+          <button type="button" aria-label="Remover a classe Mago">×</button>
+        </div>
+        <div><button type="button">+ Adicionar classe</button></div>
+        <div class="r4">
+          <label>Espécie<input value="Yuan-ti Puro-Sangue"></label>
+          <label>Subespécie<input></label>
+          <label>Antecedente<input></label>
+          <label>XP atual<input inputmode="numeric"></label>
+        </div>
+        <div class="actions">
+          <button type="button" data-close-edit>Cancelar</button>
+          <button type="button" class="primary" data-close-edit>Salvar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel hp" aria-labelledby="hp-title">
+      <span class="mark">2</span>
+      <div class="panel-head"><h3 id="hp-title">Pontos de vida</h3><span id="hp-state">Saudável</span></div>
+      <div class="hp-line">
+        <span class="hp-big num"><span id="hp-cur">24</span> <small>/ 24</small></span>
+        <span class="muted">Temporários: 0</span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="hp-bar"></i></div>
+      <div class="row">
+        <label for="hp-amt">Valor</label>
+        <input id="hp-amt" class="short" inputmode="numeric">
+        <button type="button">Dano</button>
+        <button type="button">Cura</button>
+        <button type="button">+ Temp.</button>
+      </div>
+      <div class="row" id="death" hidden>
+        <strong>Contra a morte:</strong>
+        <span>Sucessos</span>
+        <span class="pips">
+          <button type="button" aria-pressed="false" aria-label="Sucesso 1"></button>
+          <button type="button" aria-pressed="false" aria-label="Sucesso 2"></button>
+          <button type="button" aria-pressed="false" aria-label="Sucesso 3"></button>
+        </span>
+        <span>Falhas</span>
+        <span class="pips">
+          <button type="button" aria-pressed="false" aria-label="Falha 1"></button>
+          <button type="button" aria-pressed="false" aria-label="Falha 2"></button>
+          <button type="button" aria-pressed="false" aria-label="Falha 3"></button>
+        </span>
+      </div>
+      <div class="row">
+        <span>Dados de vida <b class="num">3/3</b> d6 *</span>
+        <button type="button" class="push">Descanso curto</button>
+        <button type="button">Descanso longo</button>
+      </div>
+    </section>
+
+    </div>
+
+    <div class="head-band">
+      <section class="abilities" aria-label="Atributos" id="abilities"></section>
+      <section class="panel acspeed" aria-labelledby="ac-title">
+        <span class="mark">4</span>
+        <h3 id="ac-title">CA e deslocamento</h3>
+        <div class="stat-row"><span>Classe de Armadura</span><b class="num">10</b><button type="button" class="gear" aria-label="Ajustar a Classe de Armadura">⚙</button></div>
+        <div class="stat-row"><span>Deslocamento</span><b class="num">9 m *</b><button type="button" class="gear" aria-label="Ajustar o deslocamento">⚙</button></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="stack left">
+      <div><button type="button" class="collapse" id="collapse" aria-expanded="true" aria-label="Recolher a coluna de perícias">«</button></div>
+      <section class="panel" aria-labelledby="sk-title">
+        <span class="mark">5</span>
+        <div class="panel-head"><h3 id="sk-title">Perícias</h3></div>
+        <ul class="list" id="skills"></ul>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>Ferramentas</h3><button type="button" aria-label="Adicionar ferramenta">+</button></div>
+        <div class="muted">Nenhuma ferramenta ainda.</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>Proficiências e idiomas</h3><button type="button" aria-label="Editar proficiências e idiomas">✎</button></div>
+        <div class="cap">Armas e armaduras</div>
+        <div class="chips"><span class="chip">Adaga *</span><span class="chip">Besta leve *</span></div>
+        <div class="cap" style="margin-top:10px">Idiomas</div>
+        <div class="chips"><span class="chip">Comum *</span><span class="chip">Abissal *</span><span class="chip">Dracônico *</span></div>
+      </section>
+    </div>
+
+    <div class="center">
+      <div class="tabs" role="tablist" aria-label="Seções da ficha"></div>
+      <div class="tabpanel" role="tabpanel" id="tabpanel" tabindex="0"></div>
+    </div>
+
+    <div class="stack right">
+      <section class="panel">
+        <span class="mark">7</span>
+        <div class="panel-head"><h3>Recursos</h3><button type="button" aria-label="Adicionar recurso">+</button></div>
+        <div class="kv"><span>Recuperação Arcana *</span>
+          <span class="pips"><button type="button" aria-pressed="true" aria-label="Recuperação Arcana, uso 1 de 1: disponível"></button></span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>Defesas</h3><button type="button" aria-label="Editar defesas">✎</button></div>
+        <div class="cap">Resistências</div>
+        <div class="chips"><span class="chip">Veneno *</span></div>
+        <div class="cap" style="margin-top:10px">Imunidades a condição</div>
+        <div class="muted">—</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>Condições</h3><button type="button" aria-label="Adicionar condição">+</button></div>
+        <div class="muted">Nenhuma condição.</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>Sentidos</h3><button type="button" aria-label="Editar sentidos">✎</button></div>
+        <div class="kv"><span>Intuição passiva</span><b class="num">15</b></div>
+        <div class="kv"><span>Investigação passiva</span><b class="num">16</b></div>
+        <div class="kv"><span>Percepção passiva</span><b class="num">13</b></div>
+        <div class="kv"><span>Visão no escuro</span><b class="num">18 m</b></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="autosave" role="status"><span class="mark">8</span>✓ Salvo</div>
+
+<ol class="notes" aria-label="Notas do wireframe">
+  <li><b>Identidade.</b> O lápis troca o card por um formulário no próprio lugar; o cabeçalho cresce para baixo e nada muda de posição. Multiclasse é uma linha por classe, cada uma com a sua edição das regras. O nível total é a soma.</li>
+  <li><b>Pontos de vida.</b> Um campo só para dano, cura e temporários. As salvaguardas contra a morte só aparecem com 0 PV.</li>
+  <li><b>Atributos.</b> Modificador grande, valor e salvaguarda embaixo, com o marcador de proficiência no save. A engrenagem abre o modal avançado (base, bônus, valor meu).</li>
+  <li><b>CA e deslocamento</b> ficam ao lado dos atributos, na mesma largura da coluna direita. <b>Proficiência, iniciativa e inspiração</b> ficam no card de identidade, como no Roll20. A engrenagem mostra a conta e permite um valor manual.</li>
+  <li><b>Perícias.</b> 270 px fixos. O « recolhe a coluna e dá o espaço às abas.</li>
+  <li><b>Abas.</b> O centro cresce com a janela; as laterais têm largura fixa. Abaixo de 1180 px (janela dividida), a coluna direita desce para baixo da esquerda.</li>
+  <li><b>Coluna direita.</b> Recursos, defesas, condições e sentidos. As passivas são calculadas.</li>
+  <li><b>Salvamento.</b> Fica preso ao canto da janela, porque o cabeçalho rola e o estado precisa continuar visível.</li>
+  <li><b>Dados.</b> Os números são os do Zumber, menos as perícias: só Arcana, Intuição e Investigação foram deduzidas da ficha; as outras estão supostas sem proficiência. O que tem * é enchimento de exemplo (no Roll20, deslocamento e dados de vida estão zerados); "—" é campo que não foi levantado.</li>
+</ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
+
+const abilities = [['Força', 8, -1], ['Destreza', 15, 2], ['Constituição', 18, 4], ['Inteligência', 18, 4], ['Sabedoria', 17, 3], ['Carisma', 17, 3]];
+$('#abilities').innerHTML = abilities.map(([name, value, mod], i) => `
+  <div class="panel ab">${i === 0 ? '<span class="mark">3</span>' : ''}
+    <button type="button" class="gear" aria-label="Ajustar ${name}">⚙</button>
+    <span class="name">${name}</span><b class="mod num">${sign(mod)}</b><span class="muted num">valor ${value}</span>
+    <span class="ab-save num">○ save <b>${sign(mod)}</b></span>
+  </div>`).join('');
+
+const skills = [['Acrobacia','DES',2],['Arcana','INT',6,1],['Atletismo','FOR',-1],['Atuação','CAR',3],['Enganação','CAR',3],['Furtividade','DES',2],
+  ['História','INT',4],['Intimidação','CAR',3],['Intuição','SAB',5,1],['Investigação','INT',6,1],['Lidar com animais','SAB',3],['Medicina','SAB',3],
+  ['Natureza','INT',4],['Percepção','SAB',3],['Persuasão','CAR',3],['Prestidigitação','DES',2],['Religião','INT',4],['Sobrevivência','SAB',3]];
+$('#skills').innerHTML = skills.map(([name, ab, v, p]) => `
+  <li class="skill"><button type="button" class="prof ${p ? 'on' : ''}" aria-label="${name}: ${p ? 'proficiente' : 'sem proficiência'}"></button>
+    <span>${name}</span><span class="cap">${ab}</span><span class="val num">${sign(v)}</span></li>`).join('');
+
+/* abas */
+const tabs = [
+  ['Combate', '3.2', ['Ataques', 'Ações', 'Ações bônus', 'Reações', 'Ações livres']],
+  ['Magias', '3.3', ['Truques', '1º círculo', '2º círculo']],
+  ['Inventário', '3.4', ['Moedas e carga', 'Equipamento', 'Sintonização']],
+  ['Características', '3.5', ['Classe', 'Espécie', 'Talentos', 'Outras']],
+  ['Anotações', '3.5', ['Aliados', 'Inimigos', 'Organizações']],
+  ['Sobre', '3.5', ['Antecedente', 'Características físicas', 'Aparência e história']]
+];
+const list = $('.tabs'), panel = $('#tabpanel');
+list.innerHTML = tabs.map(([name], i) => `<button type="button" role="tab" id="tab-${i}" aria-controls="tabpanel">${name}</button>`).join('');
+function selectTab(i, focus) {
+  $$('[role=tab]').forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; });
+  const [, step, sections] = tabs[i];
+  panel.setAttribute('aria-labelledby', 'tab-' + i);
+  panel.innerHTML = sections.map((s, j) => `<section class="sec" style="position:relative">${j === 0 ? '<span class="mark">6</span>' : ''}
+    <div class="sec-head"><h3>${s}</h3><button type="button" class="add" aria-label="Adicionar em ${s}">+</button></div>
+    <div class="box">Conteúdo desenhado no passo ${step}.</div></section>`).join('');
+  if (focus) $('#tab-' + i).focus();
+}
+$$('[role=tab]').forEach((t, i) => {
+  t.onclick = () => selectTab(i);
+  t.onkeydown = e => {
+    const n = tabs.length;
+    const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); selectTab(to, true); }
+  };
+});
+selectTab(0);
+
+/* controles */
+function set(key, val) {
+  document.body.dataset[key] = val;
+  $$(`[data-set="${key}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.val === val));
+  if (key !== 'state') return;
+  const editing = val === 'edit', down = val === 'down';
+  $('#id-view').hidden = editing; $('#id-form').hidden = !editing;
+  $('#death').hidden = !down;
+  $('#hp-cur').textContent = down ? 0 : 24;
+  $('#hp-bar').style.width = down ? '0' : '100%';
+  $('#hp-state').textContent = down ? 'Caído' : 'Saudável';
+}
+$$('[data-set]').forEach(b => b.onclick = () => set(b.dataset.set, b.dataset.val));
+$('#edit-id').onclick = () => { set('state', 'edit'); $('#id-form input').focus(); };
+$$('[data-close-edit]').forEach(b => b.onclick = () => { set('state', 'normal'); $('#edit-id').focus(); });
+$('#id-form').onsubmit = e => e.preventDefault();
+$('#notes-toggle').onclick = e => {
+  const hidden = document.body.classList.toggle('no-notes');
+  e.target.setAttribute('aria-pressed', !hidden);
+};
+$('#collapse').onclick = e => {
+  const closed = document.body.classList.toggle('left-closed'), b = e.target;
+  b.textContent = closed ? '»' : '«';
+  b.setAttribute('aria-expanded', !closed);
+  b.setAttribute('aria-label', (closed ? 'Abrir' : 'Recolher') + ' a coluna de perícias');
+};
+</script>
+</body>
+</html>

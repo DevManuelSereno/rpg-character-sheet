@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.5: características, anotações, sobre</title>
+<meta name="description" content="Wireframe das abas Características, Anotações e Sobre e dos editores das colunas laterais.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body>
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.5</strong>
+  <fieldset><legend>Abas</legend>
+    <button type="button" data-demo="feat">Habilidade</button>
+    <button type="button" data-demo="notes">Anotações</button>
+    <button type="button" data-demo="delcat">Removendo categoria</button>
+    <button type="button" data-demo="about">Sobre</button>
+    <button type="button" data-demo="mast">Maestria</button>
+    <button type="button" data-demo="pact">Pacto</button>
+  </fieldset>
+  <fieldset><legend>Colunas</legend>
+    <button type="button" data-demo="res">Recurso</button>
+    <button type="button" data-demo="def">Defesas</button>
+    <button type="button" data-demo="cond">Condições</button>
+    <button type="button" data-demo="senses">Sentidos</button>
+    <button type="button" data-demo="tool">Ferramenta</button>
+    <button type="button" data-demo="prof">Proficiências</button>
+  </fieldset>
+  <fieldset><legend>Geral</legend>
+    <button type="button" data-demo="normal">Normal</button>
+    <button type="button" data-demo="empty">Ficha vazia</button>
+    <button type="button" id="notes-toggle" aria-pressed="true">Notas</button>
+  </fieldset>
+</div>
+
+<header class="appbar">
+  <button type="button" disabled>← Personagens</button>
+  <span class="spacer"></span>
+  <button type="button" disabled>Duplicar</button>
+  <button type="button" disabled>Configurações da ficha</button>
+</header>
+
+<main>
+  <h1 class="sr">Ficha de Zumber</h1>
+  <div class="ph">Cabeçalho (identidade, pontos de vida, atributos, CA e deslocamento): ver o 3.1</div>
+  <div class="cols">
+    <div class="stack left" id="left"></div>
+    <div class="center">
+      <div class="tabs" role="tablist" aria-label="Seções da ficha" id="tabs"></div>
+      <div class="tabpanel" role="tabpanel" id="panel"></div>
+    </div>
+    <div class="stack right" id="right"></div>
+  </div>
+</main>
+
+<div class="autosave" role="status" id="autosave">✓ Salvo</div>
+
+<ol class="notes" aria-label="Notas do wireframe">
+  <li><b>Características.</b> Separadas pela origem. Uma habilidade com custo de ação aparece também na aba Combate: é o mesmo registro, editável nos dois lugares.</li>
+  <li><b>Anotações.</b> Categorias criadas, renomeadas, reordenadas e removidas por quem usa. Remover uma categoria avisa quantas anotações vão junto. A anotação muda de categoria pelo editor.</li>
+  <li><b>Sobre.</b> Em leitura; o lápis edita um bloco por vez. Tendência e antecedente vêm da identidade e são editados lá.</li>
+  <li><b>Maestria e pacto.</b> A maestria fica no fim da aba Combate; os espaços de pacto, no fim da aba Magias. O resto dessas abas está no 3.2 e no 3.3.</li>
+  <li><b>Coluna esquerda.</b> Ferramentas têm editor próprio, com bônus calculado. Proficiências e idiomas são listas de etiquetas.</li>
+  <li><b>Recursos.</b> Nome, total e quando recupera. Remover avisa quais habilidades apontam para ele.</li>
+  <li><b>Defesas, condições e sentidos.</b> Etiquetas, salvas na hora. Condições não mudam cálculos (efeitos ficaram fora do MVP). Passiva em branco usa o cálculo.</li>
+  <li><b>Dados.</b> Passivas e visão no escuro vêm da ficha. Itens com * são exemplos.</li>
+</ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const MODS = { 'Força': -1, 'Destreza': 2, 'Constituição': 4, 'Inteligência': 4, 'Sabedoria': 3, 'Carisma': 3 };
+const PB = 2;
+const SOURCES = [['Classe', 'Classe'], ['Espécie', 'Espécie'], ['Talento', 'Talentos'], ['Item', 'Itens'], ['Outra', 'Outras']];
+const COSTS = ['Nenhum', 'Ação', 'Ação bônus', 'Reação', 'Ação livre'];
+const RECOVER = ['Descanso curto', 'Descanso longo', 'À mão'];
+const RULES = ['2024', '2014', 'Própria'];
+const DAMAGE = ['Ácido', 'Concussão', 'Cortante', 'Elétrico', 'Fogo', 'Frio', 'Força', 'Necrótico', 'Perfurante', 'Psíquico', 'Radiante', 'Trovejante', 'Veneno'];
+const CONDITIONS = ['Agarrado', 'Amedrontado', 'Atordoado', 'Caído', 'Cego', 'Contido', 'Enfeitiçado', 'Envenenado', 'Exaustão', 'Incapacitado', 'Inconsciente', 'Invisível', 'Paralisado', 'Petrificado', 'Surdo'];
+const CHARS = [['gender', 'Gênero'], ['age', 'Idade'], ['height', 'Altura'], ['weight', 'Peso'], ['size', 'Tamanho'], ['eyes', 'Olhos'], ['skin', 'Pele'], ['hair', 'Cabelo'], ['faith', 'Fé']];
+const BLOCKS = [['look', 'Aparência'], ['traits', 'Traços de personalidade'], ['ideals', 'Ideais'], ['bonds', 'Vínculos'], ['flaws', 'Defeitos'], ['story', 'História'], ['extra', 'Informações adicionais']];
+const PASSIVES = [['insight', 'Intuição passiva', 15], ['investigation', 'Investigação passiva', 16], ['perception', 'Percepção passiva', 13]];
+
+let uid = 100;
+const seed = () => ({
+  resources: [{ id: 1, name: 'Recuperação Arcana *', total: 1, left: 1, recover: 'Descanso longo' }, { id: 2, name: 'Recurso de exemplo *', total: 3, left: 2, recover: 'Descanso curto' }],
+  features: [
+    { id: 10, name: 'Recuperação Arcana *', source: 'Classe', detail: 'Mago 1', cost: 'Nenhum', resource: 1, rules: '2024', desc: 'Exemplo de descrição de característica.' },
+    { id: 11, name: 'Habilidade de necromancia *', source: 'Classe', detail: 'Mago 3', cost: 'Nenhum', resource: '', rules: '2024', desc: '' },
+    { id: 12, name: 'Habilidade com usos *', source: 'Classe', detail: 'Mago 2', cost: 'Ação', resource: 2, rules: '2024', desc: 'Aparece também na aba Combate.' },
+    { id: 13, name: 'Traço de espécie *', source: 'Espécie', detail: 'Yuan-ti', cost: 'Nenhum', resource: '', rules: '2014', desc: '' },
+    { id: 14, name: 'Beber poção de cura *', source: 'Item', detail: '', cost: 'Ação', resource: '', rules: '2024', desc: '' },
+    { id: 15, name: 'Ataque de oportunidade *', source: 'Outra', detail: '', cost: 'Reação', resource: '', rules: '2024', desc: '' }
+  ],
+  categories: [{ id: 20, name: 'Geral' }, { id: 21, name: 'Missões' }, { id: 22, name: 'Aliados' }, { id: 23, name: 'Inimigos' }, { id: 24, name: 'Organizações' }],
+  notes: [
+    { id: 30, cat: 21, title: 'Achar o grimório perdido *', text: 'Exemplo de anotação de missão.' },
+    { id: 31, cat: 22, title: 'Bibliotecária da torre *', text: 'Exemplo de aliada.' },
+    { id: 32, cat: 22, title: 'Barqueiro *', text: '' }
+  ],
+  chars: { gender: '', age: '', height: '', weight: '', size: 'Médio *', eyes: '', skin: '', hair: '', faith: '' },
+  about: { look: 'Exemplo de texto de aparência, escrito livremente.', traits: '', ideals: '', bonds: '', flaws: '', story: '', extra: '' },
+  tools: [], mastery: [], masteryMax: '', pact: null,
+  prof: { 'Armas': ['Adaga *', 'Besta leve *'], 'Armaduras': [], 'Idiomas': ['Comum *', 'Abissal *', 'Dracônico *'], 'Outras': [] },
+  def: { 'Resistências': ['Veneno *'], 'Vulnerabilidades': [], 'Imunidades': [], 'Imunidades a condição': [] }, defNote: '',
+  conditions: [], exhaustion: 1,
+  passive: { insight: null, investigation: null, perception: null }, senses: ['Visão no escuro 18 m']
+});
+let data = seed(), tab = 0, editing = null, panelEdit = null, adding = false, query = '', onlyAction = false, open = new Set(), closed = new Set();
+const TABS = ['Combate', 'Magias', 'Inventário', 'Características', 'Anotações', 'Sobre'];
+tab = 3;
+const byId = (list, id) => list.find(x => x.id === Number(id));
+
+/* ---------- desenho ---------- */
+const slot = key => `<div data-slot="${key}"></div>`;
+const isEd = key => editing?.key === key;
+const pips = r => `<span class="pips" role="group" aria-label="${esc(r.name)}">${Array.from({ length: r.total }, (_, i) =>
+  `<button type="button" data-act="pip" data-id="${r.id}" data-i="${i}" aria-pressed="${i < r.left}" aria-label="${esc(r.name)}, uso ${i + 1} de ${r.total}: ${i < r.left ? 'disponível' : 'gasto'}"></button>`).join('')}</span>`;
+const chips = (items, removable, group) => items.length ? `<div class="chips">${items.map((t, i) => `<span class="chip">${esc(t)}${removable ? `<button type="button" data-act="untag" data-group="${group}" data-i="${i}" aria-label="Remover ${esc(t)}">×</button>` : ''}</span>`).join('')}</div>` : '<div class="muted">—</div>';
+
+function section(key, title, count, body, addLabel, extra = '', mark = '') {
+  const isClosed = closed.has(key) && !query;
+  return `<section class="sec" style="position:relative">${mark ? `<span class="mark">${mark}</span>` : ''}<div class="sec-head"><h3><button type="button" class="sec-toggle" data-act="collapse" data-key="${key}" aria-expanded="${!isClosed}"><span aria-hidden="true">${isClosed ? '▸' : '▾'}</span>${esc(title)}${count === null ? '' : `<span class="count">${count}</span>`}</button></h3>${extra}
+    ${addLabel ? `<button type="button" class="add" data-act="add" data-key="${key}" aria-label="${addLabel}">+</button>` : ''}</div>${isClosed ? '' : body}</section>`;
+}
+const emptyBox = (text, key, label) => `<div class="empty"><span>${text}</span>${key ? `<button type="button" data-act="add" data-key="${key}">${label}</button>` : ''}</div>`;
+
+function featureTab() {
+  let found = 0;
+  const secs = SOURCES.map(([src, title], n) => {
+    const key = 'feat-' + src, all = data.features.filter(f => f.source === src);
+    const list = all.filter(f => f.name.toLowerCase().includes(query) && (!onlyAction || f.cost !== 'Nenhum'));
+    const draft = isEd('new:' + key);
+    if ((query || onlyAction) && !list.length && !draft) return '';
+    found += list.length + draft;
+    const rows = list.map(f => {
+      if (isEd('feat:' + f.id)) return `<li>${slot('feat:' + f.id)}</li>`;
+      const r = byId(data.resources, f.resource), isOpen = open.has(f.id);
+      return `<li><div class="line"><button type="button" class="line-main" data-act="open" data-id="${f.id}" aria-expanded="${isOpen}"><span class="nm">${esc(f.name)}<small>${esc(f.detail || f.source)}${r ? ' · usa ' + esc(r.name) : ''}</small></span>${f.cost === 'Nenhum' ? '<span></span>' : `<span class="chip">${f.cost}</span>`}<span class="chev" aria-hidden="true">▾</span></button>
+        ${r ? pips(r) : ''}<button type="button" data-act="edit" data-key="feat:${f.id}" aria-label="Editar ${esc(f.name)}">✎</button></div>
+        ${isOpen ? `<div class="desc"><p>${esc(f.desc) || '<span class="muted">Sem descrição.</span>'}</p><p class="where">Regras ${f.rules}</p></div>` : ''}</li>`;
+    }).join('');
+    return section(key, title, all.length, `${draft ? slot('new:' + key) : ''}<ul class="rows feat">${rows}</ul>${!all.length && !draft ? emptyBox(`Nada em ${title} ainda.`, key, 'Adicionar') : ''}`, 'Adicionar em ' + title, '', n === 0 ? 1 : '');
+  }).join('');
+  const none = (query || onlyAction) && !found;
+  return `<div class="tools" style="padding-top:0"><label for="q">Buscar</label><input id="q" type="search" placeholder="Nome da característica" value="${esc(query)}">
+    <span class="row"><button type="button" class="chipbtn" data-act="only" data-v="" aria-pressed="${!onlyAction}">Tudo</button><button type="button" class="chipbtn" data-act="only" data-v="1" aria-pressed="${onlyAction}">Com ação</button></span></div>
+    ${none ? '<div class="sec empty"><span>Nenhuma característica com esse filtro.</span><button type="button" data-act="clear">Limpar busca e filtro</button></div>' : secs}`;
+}
+
+function notesTab() {
+  const secs = data.categories.map((c, n) => {
+    const key = 'cat-' + c.id, list = data.notes.filter(x => x.cat === c.id), draft = isEd('new:' + key);
+    const rows = list.map(x => isEd('note:' + x.id) ? `<li>${slot('note:' + x.id)}</li>` :
+      `<li><div class="line"><button type="button" class="line-main" style="grid-template-columns:minmax(0,1fr) 16px" data-act="open" data-id="${x.id}" aria-expanded="${open.has(x.id)}"><span class="nm">${esc(x.title)}</span><span class="chev" aria-hidden="true">▾</span></button><button type="button" data-act="edit" data-key="note:${x.id}" aria-label="Editar ${esc(x.title)}">✎</button></div>
+       ${open.has(x.id) ? `<div class="desc"><p style="white-space:pre-wrap">${esc(x.text) || '<span class="muted">Sem texto.</span>'}</p></div>` : ''}</li>`).join('');
+    return section(key, c.name, list.length, `${slot('catedit:' + c.id)}${draft ? slot('new:' + key) : ''}<ul class="rows">${rows}</ul>${!list.length && !draft ? emptyBox('Nenhuma anotação.', key, 'Anotar') : ''}`,
+      'Adicionar anotação em ' + esc(c.name), `<button type="button" class="icon" data-act="edit" data-key="catedit:${c.id}" data-sec="${key}" aria-label="Editar a categoria ${esc(c.name)}">✎</button>`, n === 0 ? 2 : '');
+  }).join('');
+  return secs + slot('new:category') + (data.categories.length ? '' : '<div class="sec empty">Nenhuma categoria. Crie uma para começar a anotar.</div>') + '<div><button type="button" data-act="newcat">+ Nova categoria</button></div>';
+}
+
+function aboutTab() {
+  const chars = isEd('chars') ? slot('chars') : `<dl class="facts chars">${[['Tendência', '—'], ['Antecedente', '—'], ...CHARS.map(([k, l]) => [l, data.chars[k] || '—'])].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  return `<section class="sec" style="position:relative"><span class="mark">3</span><div class="sec-head"><h3><span class="sec-toggle">Características físicas</span></h3><button type="button" class="icon" style="margin-right:8px;align-self:center" data-act="edit" data-key="chars" aria-label="Editar características físicas">✎</button></div>${chars}
+      <div class="soon" style="margin:10px">Retrato: disponível na fase 9.</div></section>
+    <section class="sec">${BLOCKS.map(([k, label]) => `<div class="read">${isEd('about:' + k) ? slot('about:' + k) : `<div class="read-head"><h4>${label}</h4><button type="button" class="icon" data-act="edit" data-key="about:${k}" aria-label="Editar ${label}">✎</button></div>
+      ${data.about[k] ? `<p>${esc(data.about[k])}</p>` : `<p class="muted">Nada escrito ainda.</p>`}`}</div>`).join('')}</section>`;
+}
+
+function combatTab() {
+  const rows = data.mastery.map(m => isEd('mast:' + m.id) ? `<li>${slot('mast:' + m.id)}</li>` : `<li><div class="line" style="padding-left:14px;min-height:46px"><span style="flex:1"><b>${esc(m.weapon)}</b> <span class="muted">${esc(m.prop)}</span></span><button type="button" data-act="edit" data-key="mast:${m.id}" aria-label="Editar a maestria de ${esc(m.weapon)}">✎</button></div></li>`).join('');
+  const draft = isEd('new:mast');
+  const count = data.mastery.length + (data.masteryMax ? ' / ' + data.masteryMax : '');
+  return `<p class="where">Aba Combate: ataques e ações estão no 3.2. A maestria fica no fim.</p>` + section('mast', 'Maestria de armas', count,
+    `${slot('mastmax')}${draft ? slot('new:mast') : ''}<ul class="rows">${rows}</ul>${!data.mastery.length && !draft ? emptyBox('Nenhuma maestria. Ela existe em algumas classes das regras de 2024.', 'mast', 'Adicionar maestria') : ''}`,
+    'Adicionar maestria', `<button type="button" class="icon" data-act="edit" data-key="mastmax" data-sec="mast" aria-label="Definir o limite de maestrias">⚙</button>`, 4);
+}
+function spellTab() {
+  const p = data.pact;
+  const body = isEd('pact') ? slot('pact') : p ? `<div class="line" style="padding:8px 8px 8px 14px"><span style="flex:1">${p.level}º círculo · voltam no descanso curto</span>${pips({ id: 'pact', name: 'Espaços de pacto', total: p.total, left: p.left })}<span class="num muted">${p.left}/${p.total}</span><button type="button" data-act="edit" data-key="pact" aria-label="Editar os espaços de pacto">✎</button></div>`
+    : '<div class="empty"><span>Sem magia de pacto. Use para espaços separados, que voltam no descanso curto.</span><button type="button" data-act="edit" data-key="pact">Adicionar espaços de pacto</button></div>';
+  return `<p class="where">Aba Magias: conjuração e círculos estão no 3.3. O pacto fica no fim.</p><section class="sec" style="position:relative"><span class="mark">4</span><div class="sec-head"><h3><span class="sec-toggle">Magia de pacto</span></h3></div>${body}</section>`;
+}
+
+function tagPanel(key, title, groups, store, list, mark, extra = '') {
+  const on = panelEdit === key;
+  return `<section class="panel">${mark ? `<span class="mark">${mark}</span>` : ''}<div class="panel-head"><h3>${title}</h3>${on ? '' : `<button type="button" data-act="panel" data-key="${key}" aria-label="Editar ${title.toLowerCase()}">✎</button>`}</div>
+    ${groups.map(g => `<div class="group"><div class="cap">${g}</div>${chips(store[g], on, key + '|' + g)}${on ? `<form class="tag-add" data-group="${key}|${g}"><input aria-label="Adicionar em ${g}" ${list(g) ? `list="${list(g)}"` : ''}><button type="submit" aria-label="Incluir em ${g}">+</button></form>` : ''}</div>`).join('')}
+    ${extra}${on ? '<button type="button" class="done primary" data-act="done">Concluir</button>' : ''}</section>`;
+}
+
+function renderLeft() {
+  const rows = data.tools.map(t => isEd('tool:' + t.id) ? slot('tool:' + t.id) : `<div class="kv" style="align-items:center"><span>${esc(t.name)}<small class="muted" style="display:block">${t.attr} · ${t.level.toLowerCase()}</small></span><span class="row"><b class="num">${sign(MODS[t.attr] + PB * (t.level === 'Especialista' ? 2 : t.level === 'Proficiente' ? 1 : 0))}</b><button type="button" class="icon" data-act="edit" data-key="tool:${t.id}" aria-label="Editar ${esc(t.name)}">✎</button></span></div>`).join('');
+  $('#left').innerHTML = `<h2 class="sr">Perícias e proficiências</h2><div class="ph">Perícias: ver o 3.1</div>
+    <section class="panel"><span class="mark">5</span><div class="panel-head"><h3>Ferramentas</h3><button type="button" data-act="add" data-key="tool" aria-label="Adicionar ferramenta">+</button></div>${slot('new:tool')}${rows}${!data.tools.length && !isEd('new:tool') ? '<div class="muted">Nenhuma ferramenta ainda.</div>' : ''}</section>
+    ${tagPanel('prof', 'Proficiências e idiomas', Object.keys(data.prof), data.prof, () => '', '')}`;
+}
+
+function renderRight() {
+  const res = data.resources.map(r => isEd('res:' + r.id) ? slot('res:' + r.id) : `<div class="res-item"><div class="top"><span>${esc(r.name)}</span><button type="button" class="icon" data-act="edit" data-key="res:${r.id}" aria-label="Editar ${esc(r.name)}">✎</button></div><div class="top">${pips(r)}<span class="num muted">${r.left}/${r.total}</span></div><small class="muted">${r.recover === 'À mão' ? 'Recupera à mão' : 'Volta no ' + r.recover.toLowerCase()}</small></div>`).join('');
+  const condEdit = panelEdit === 'def' ? `<div class="group"><label class="cap" for="def-note">Detalhes</label><textarea id="def-note" rows="3">${esc(data.defNote)}</textarea></div>` : data.defNote ? `<div class="group"><div class="cap">Detalhes</div><div>${esc(data.defNote)}</div></div>` : '';
+  const conds = data.conditions.map((c, i) => `<span class="chip">${c}${c === 'Exaustão' ? ' ' + data.exhaustion : ''}${c === 'Exaustão' ? `<button type="button" data-act="exh" data-v="-1" aria-label="Menos um nível de exaustão" ${data.exhaustion <= 1 ? 'disabled' : ''}>−</button><button type="button" data-act="exh" data-v="1" aria-label="Mais um nível de exaustão" ${data.exhaustion >= 6 ? 'disabled' : ''}>+</button>` : ''}<button type="button" data-act="uncond" data-i="${i}" aria-label="Remover ${c}">×</button></span>`).join('');
+  const sensesOn = panelEdit === 'senses';
+  const passives = PASSIVES.map(([k, l, calc]) => sensesOn ? `<label class="passive">${l}<input data-passive="${k}" inputmode="numeric" value="${data.passive[k] ?? ''}" placeholder="${calc}"></label>` :
+    `<div class="kv"><span>${l}</span><span><b class="num">${data.passive[k] ?? calc}</b>${data.passive[k] !== null ? `<small class="ovr-txt">✎ calc. ${calc}</small>` : ''}</span></div>`).join('');
+  $('#right').innerHTML = `
+    <section class="panel"><span class="mark">6</span><div class="panel-head"><h3>Recursos</h3><button type="button" data-act="add" data-key="res" aria-label="Adicionar recurso">+</button></div>${slot('new:res')}${res}${!data.resources.length && !isEd('new:res') ? '<div class="muted">Nenhum recurso. Usos limitados aparecem aqui.</div>' : ''}</section>
+    ${tagPanel('def', 'Defesas', Object.keys(data.def), data.def, g => g === 'Imunidades a condição' ? 'dl-cond' : 'dl-dmg', 7, condEdit)}
+    <section class="panel"><div class="panel-head"><h3>Condições</h3><button type="button" data-act="addcond" aria-label="Adicionar condição" aria-expanded="${adding}">+</button></div>
+      ${adding ? `<form class="tag-add" data-cond><select aria-label="Condição">${CONDITIONS.filter(c => !data.conditions.includes(c)).map(c => `<option>${c}</option>`).join('')}</select><button type="submit">Incluir</button></form>` : ''}
+      ${conds ? `<div class="chips">${conds}</div>` : '<div class="muted">Nenhuma condição.</div>'}</section>
+    <section class="panel"><div class="panel-head"><h3>Sentidos</h3>${sensesOn ? '' : '<button type="button" data-act="panel" data-key="senses" aria-label="Editar sentidos">✎</button>'}</div>${passives}
+      ${sensesOn ? '<div class="err" id="passive-err" role="alert"></div>' : ''}
+      <div class="group"><div class="cap">Outros sentidos</div>${chips(data.senses, sensesOn, 'senses|')}${sensesOn ? '<form class="tag-add" data-group="senses|"><input aria-label="Adicionar sentido" placeholder="Nome e alcance"><button type="submit" aria-label="Incluir sentido">+</button></form>' : ''}</div>
+      ${sensesOn ? '<button type="button" class="done primary" data-act="done">Concluir</button>' : ''}</section>
+    <datalist id="dl-dmg">${DAMAGE.map(d => `<option>${d}</option>`).join('')}</datalist><datalist id="dl-cond">${CONDITIONS.map(d => `<option>${d}</option>`).join('')}</datalist>`;
+}
+
+function render() {
+  const node = editing?.node;
+  $('#tabs').innerHTML = TABS.map((t, i) => `<button type="button" role="tab" id="tab-${i}" data-act="tab" data-i="${i}" aria-selected="${tab === i}" aria-controls="panel" tabindex="${tab === i ? 0 : -1}" ${i === 2 ? 'disabled' : ''}>${t}</button>`).join('');
+  $('#panel').setAttribute('aria-labelledby', 'tab-' + tab);
+  $('#panel').innerHTML = `<h2 class="sr">${TABS[tab]}</h2>` + [combatTab, spellTab, () => '', featureTab, notesTab, aboutTab][tab]();
+  renderLeft(); renderRight();
+  if (editing) $(`[data-slot="${editing.key}"]`)?.append(node || (editing.node = buildEditor()));
+}
+
+/* ---------- um editor para todos os registros ---------- */
+function spec(key) {
+  const [kind, id] = key.split(':');
+  const f = (name, label, type = 'text', extra = {}) => ({ name, label, type, ...extra });
+  const record = (list, base, fields, name, more = {}) => {
+    const original = id ? byId(list, id) : null;
+    return { item: original ? { ...original } : base, original, fields, name: original?.[name], list, ...more };
+  };
+  if (kind === 'new') {
+    if (id.startsWith('feat-')) return { ...spec('feat:'), item: { name: '', source: id.slice(5), detail: '', cost: 'Nenhum', resource: '', rules: '2024', desc: '' } };
+    if (id.startsWith('cat-')) return { ...spec('note:'), item: { cat: Number(id.slice(4)), title: '', text: '' } };
+    if (id === 'category') return { item: { name: '', pos: data.categories.length + 1 }, fields: [f('name', 'Nome da categoria', 'text', { required: true })], save: v => data.categories.push({ id: ++uid, name: v.name }) };
+    return spec(id + ':');
+  }
+  if (kind === 'feat') return record(data.features, {}, [f('name', 'Nome', 'text', { required: true }), f('source', 'Origem', 'select', { options: SOURCES.map(s => s[0]) }), f('detail', 'Detalhe da origem', 'text', { placeholder: 'Mago 3' }),
+    f('cost', 'Custo de ação', 'select', { options: COSTS }), f('resource', 'Gasta recurso', 'select', { options: [['', 'Nenhum'], ...data.resources.map(r => [r.id, r.name])], int: true }), f('rules', 'Regras', 'select', { options: RULES }), f('desc', 'Descrição', 'textarea')], 'name');
+  if (kind === 'note') return record(data.notes, {}, [f('title', 'Título', 'text', { required: true }), f('cat', 'Categoria', 'select', { options: data.categories.map(c => [c.id, c.name]), int: true }), f('text', 'Texto', 'textarea', { rows: 6 })], 'title');
+  if (kind === 'catedit') {
+    const original = byId(data.categories, id), pos = data.categories.indexOf(original) + 1, n = data.notes.filter(x => x.cat === original.id).length;
+    return { item: { name: original.name, pos }, original, name: original.name, fields: [f('name', 'Nome da categoria', 'text', { required: true }), f('pos', 'Posição', 'select', { options: data.categories.map((_, i) => [i + 1, i + 1 + 'ª']), int: true })],
+      removeText: `Remover <b>${esc(original.name)}</b>${n ? ` e ${n === 1 ? 'a anotação dela' : `as ${n} anotações dela`}` : ''}?`,
+      save: v => { original.name = v.name; data.categories.splice(data.categories.indexOf(original), 1); data.categories.splice(v.pos - 1, 0, original); },
+      remove: () => { data.categories.splice(data.categories.indexOf(original), 1); data.notes = data.notes.filter(x => x.cat !== original.id); } };
+  }
+  if (kind === 'res') {
+    const s = record(data.resources, { name: '', total: 1, recover: 'Descanso longo' }, [f('name', 'Nome', 'text', { required: true }), f('total', 'Total de usos', 'number', { min: 1, max: 20 }), f('recover', 'Recupera em', 'select', { options: RECOVER })], 'name');
+    const users = s.original ? data.features.filter(x => x.resource === s.original.id) : [];
+    if (s.original) s.removeText = `Remover <b>${esc(s.original.name)}</b>?${users.length ? ` Deixam de gastar este recurso: ${users.map(u => esc(u.name)).join(', ')}.` : ''}`;
+    s.prepare = v => { const used = s.original ? s.original.total - s.original.left : 0; v.left = Math.max(0, v.total - used); };
+    s.after = () => data.features.forEach(x => { if (x.resource && !byId(data.resources, x.resource)) x.resource = ''; });
+    return s;
+  }
+  if (kind === 'tool') return record(data.tools, { name: '', attr: 'Destreza', level: 'Proficiente' }, [f('name', 'Nome', 'text', { required: true }), f('attr', 'Atributo', 'select', { options: Object.keys(MODS) }), f('level', 'Proficiência', 'select', { options: ['Sem proficiência', 'Proficiente', 'Especialista'] })], 'name');
+  if (kind === 'mast') return record(data.mastery, { weapon: '', prop: '' }, [f('weapon', 'Arma', 'text', { required: true }), f('prop', 'Propriedade de maestria', 'text', { required: true })], 'weapon');
+  if (key === 'mastmax') return { item: { max: data.masteryMax }, fields: [f('max', 'Limite de maestrias (opcional)', 'number', { min: 1, max: 20, optional: true })], save: v => data.masteryMax = v.max };
+  if (key === 'pact') {
+    const p = data.pact;
+    return { item: p ? { ...p } : { level: 1, total: 1 }, original: p, name: 'os espaços de pacto', removeText: 'Remover os <b>espaços de pacto</b>?',
+      fields: [f('level', 'Círculo', 'number', { min: 1, max: 9 }), f('total', 'Total de espaços', 'number', { min: 1, max: 9 })],
+      save: v => { const used = p ? p.total - p.left : 0; data.pact = { level: v.level, total: v.total, left: Math.max(0, v.total - used) }; }, remove: () => data.pact = null };
+  }
+  if (key === 'chars') return { item: { ...data.chars }, fields: CHARS.map(([k, l]) => f(k, l)), save: v => data.chars = v };
+  if (kind === 'about') { const label = BLOCKS.find(b => b[0] === id)[1]; return { item: { text: data.about[id] }, fields: [f('text', label, 'textarea', { rows: 8 })], save: v => data.about[id] = v.text }; }
+}
+
+function buildEditor() {
+  const s = editing.spec, isNew = editing.key.startsWith('new:');
+  const node = document.createElement('form');
+  node.id = 'editor'; node.className = 'editor'; node.noValidate = true;
+  node.setAttribute('aria-label', isNew ? 'Novo registro' : 'Editar ' + (s.name || s.fields[0].label));
+  const input = fd => {
+    const v = s.item[fd.name] ?? '';
+    if (fd.type === 'select') return `<select name="${fd.name}">${fd.options.map(o => { const [val, text] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}" ${String(val) === String(v) ? 'selected' : ''}>${esc(text)}</option>`; }).join('')}</select>`;
+    if (fd.type === 'textarea') return `<textarea name="${fd.name}" rows="${fd.rows || 3}">${esc(v)}</textarea>`;
+    return `<input name="${fd.name}" value="${esc(v)}" ${fd.type === 'number' ? 'inputmode="numeric"' : ''} placeholder="${fd.placeholder || ''}">`;
+  };
+  const wrap = fd => `<label>${fd.label}${input(fd)}<span class="err" data-err="${fd.name}"></span></label>`;
+  node.innerHTML = `${isNew ? '<span class="draft">Rascunho: só entra na ficha ao salvar</span>' : ''}
+    <div class="fields">${s.fields.filter(fd => fd.type !== 'textarea').map(wrap).join('')}</div>${s.fields.filter(fd => fd.type === 'textarea').map(wrap).join('')}
+    <div class="err" id="e-guard" role="alert"></div>
+    <div class="foot">${s.original && !isNew ? '<span id="danger"><button type="button" id="remove">Remover</button></span>' : ''}<span class="push"></span><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Salvar</button></div>`;
+  node.oninput = () => { editing.dirty = true; $('#e-guard', node).textContent = ''; };
+  node.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } };
+  node.onsubmit = e => {
+    e.preventDefault();
+    const v = {}; let bad = null;
+    s.fields.forEach(fd => {
+      const el = node.elements.namedItem(fd.name), raw = el.value.trim(); let msg = '';
+      if (fd.required && !raw) msg = 'Preencha para salvar.';
+      if (fd.type === 'number' && !(fd.optional && !raw) && !(/^\d+$/.test(raw) && +raw >= fd.min && +raw <= fd.max)) msg = `Use um número de ${fd.min} a ${fd.max}.`;
+      el.toggleAttribute('aria-invalid', !!msg); if (msg) el.setAttribute('aria-invalid', 'true');
+      $(`[data-err="${fd.name}"]`, node).textContent = msg; if (msg && !bad) bad = el;
+      v[fd.name] = (fd.type === 'number' || fd.int) && raw ? Number(raw) : fd.type === 'textarea' ? el.value : raw;
+    });
+    if (bad) return bad.focus();
+    if (s.save) s.save(v);
+    else { s.prepare?.(v); if (s.original) Object.assign(s.original, v); else s.list.push({ id: ++uid, ...s.item, ...v }); }
+    finish();
+  };
+  node.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'cancel') closeEditor();
+    if (b.id === 'remove') { $('#danger', node).innerHTML = `<span class="row"><span>${s.removeText || `Remover <b>${esc(s.name)}</b>?`}</span><button type="button" class="primary" id="yes">Remover</button><button type="button" id="no">Manter</button></span>`; $('#yes', node).focus(); }
+    if (b.id === 'no') { $('#danger', node).innerHTML = '<button type="button" id="remove">Remover</button>'; $('#remove', node).focus(); }
+    if (b.id === 'yes') { if (s.remove) s.remove(); else { s.list.splice(s.list.indexOf(s.original), 1); s.after?.(); } finish(); }
+  };
+  return node;
+}
+
+/* fecha o editor sem alteração; com alteração, avisa e não deixa seguir */
+function guard() {
+  if (!editing) return true;
+  if (editing.dirty) { $('#e-guard').textContent = 'Salve ou cancele o que está aberto antes de continuar.'; $('#editor input, #editor textarea').focus(); return false; }
+  editing = null; return true;
+}
+function startEditor(key, back, sectionKey) {
+  if (!guard()) return;
+  panelEdit = null; adding = false;
+  editing = { key, back, spec: spec(key), dirty: false, node: null };
+  if (sectionKey) closed.delete(sectionKey);
+  render(); $('#editor input, #editor select, #editor textarea').focus();
+}
+function finish() { const back = editing.back; editing = null; render(); saved(); ($(back) || $(`#tab-${tab}`)).focus(); }
+function closeEditor() { const back = editing.back; editing = null; render(); ($(back) || $(`#tab-${tab}`)).focus(); }
+
+/* ---------- eventos ---------- */
+let timer;
+function saved() { const s = $('#autosave'); s.textContent = '… Salvando'; clearTimeout(timer); timer = setTimeout(() => s.textContent = '✓ Salvo', 700); }
+const tagList = group => { const [panel, name] = group.split('|'); return panel === 'senses' ? data.senses : data[panel][name]; };
+function selectTab(i) { if (!guard()) return; tab = i; query = ''; onlyAction = false; render(); $('#tab-' + i).focus(); }
+function closePanel() {
+  const key = panelEdit;
+  const bad = $('[data-passive][aria-invalid]');
+  if (key === 'senses' && bad) return bad.focus();
+  panelEdit = null; render(); $(`[data-act="panel"][data-key="${key}"]`).focus();
+}
+
+$('main').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const d = b.dataset;
+  const again = sel => $(sel)?.focus();
+  switch (d.act) {
+    case 'tab': return selectTab(Number(d.i));
+    case 'open': { const id = Number(d.id); open.has(id) ? open.delete(id) : open.add(id); render(); return again(`[data-act="open"][data-id="${d.id}"]`); }
+    case 'edit': return startEditor(d.key, `[data-act="edit"][data-key="${d.key}"]`, d.sec);
+    case 'add': { const k = 'new:' + d.key; return startEditor(k, `[data-act="add"][data-key="${d.key}"]`, d.key); }
+    case 'newcat': return startEditor('new:category', '[data-act="newcat"]');
+    case 'collapse': { if (editing && $('#editor')?.closest('section') === b.closest('section') && !guard()) return;closed.has(d.key) ? closed.delete(d.key) : closed.add(d.key); render(); return again(`[data-act="collapse"][data-key="${d.key}"]`); }
+    case 'only': { if (!guard()) return; onlyAction = !!d.v; render(); return again(`[data-act="only"][data-v="${d.v}"]`); }
+    case 'clear': query = ''; onlyAction = false; render(); return again('#q');
+    case 'pip': {
+      const r = d.id === 'pact' ? data.pact : byId(data.resources, d.id), side = b.closest('.right') ? '.right' : '.center';
+      r.left += b.getAttribute('aria-pressed') === 'true' ? -1 : 1; render(); saved(); return again(`${side} [data-act="pip"][data-id="${d.id}"][data-i="${d.i}"]`);
+    }
+    case 'panel': { if (!guard()) return; panelEdit = d.key; adding = false; render(); return again(`${d.key === 'prof' ? '.left' : '.right'} .tag-add input, [data-passive]`); }
+    case 'done': return closePanel();
+    case 'untag': { const list = tagList(d.group); list.splice(Number(d.i), 1); render(); saved(); return again(`[data-group="${d.group}"] input`); }
+    case 'addcond': adding = !adding; render(); return again(adding ? '[data-cond] select' : '[data-act="addcond"]');
+    case 'uncond': if (data.conditions[d.i] === 'Exaustão') data.exhaustion = 1; data.conditions.splice(Number(d.i), 1); render(); saved(); return again('[data-act="addcond"]');
+    case 'exh': data.exhaustion += Number(d.v); render(); saved(); return again(`[data-act="exh"][data-v="${d.v}"]:not([disabled]), [data-act="exh"]:not([disabled])`);
+  }
+});
+$('main').addEventListener('submit', e => {
+  if (e.target.id === 'editor') return;
+  e.preventDefault();
+  if (e.target.matches('[data-cond]')) { const v = $('select', e.target).value; if (v) data.conditions.push(v); adding = false; render(); saved(); return $('[data-act="addcond"]').focus(); }
+  const group = e.target.dataset.group, input = $('input', e.target), v = input.value.trim(), list = tagList(group);
+  if (v && !list.includes(v)) { list.push(v); saved(); }
+  render(); $(`[data-group="${group}"] input`).focus();
+});
+$('main').addEventListener('input', e => {
+  if (e.target.id === 'def-note') { data.defNote = e.target.value; saved(); }
+  if (e.target.dataset.passive) {
+    // salva enquanto digita, para trocar de painel não perder o número
+    const el = e.target, raw = el.value.trim(), valid = !raw || /^\d+$/.test(raw);
+    if (valid) el.removeAttribute('aria-invalid'); else el.setAttribute('aria-invalid', 'true');
+    $('#passive-err').textContent = valid ? '' : 'Use um número inteiro ou deixe em branco.';
+    if (valid) { data.passive[el.dataset.passive] = raw ? Number(raw) : null; saved(); }
+  }
+  if (e.target.id === 'q') { const text = e.target.value; if (!guard()) { e.target.value = ''; return; } query = text.toLowerCase(); render(); const q = $('#q'); q.value = text; q.focus(); }
+});
+$('main').addEventListener('keydown', e => {
+  if (e.target.getAttribute('role') === 'tab') {
+    const order = [0, 1, 3, 4, 5], at = order.indexOf(tab), n = order.length;
+    const to = { ArrowRight: order[(at + 1) % n], ArrowLeft: order[(at - 1 + n) % n], Home: order[0], End: order[n - 1] }[e.key];
+    if (to !== undefined) { e.preventDefault(); selectTab(to); }
+  }
+  if (e.key === 'Escape' && !e.target.closest('#editor')) {
+    if (panelEdit) { e.preventDefault(); closePanel(); }
+    else if (adding) { e.preventDefault(); adding = false; render(); $('[data-act="addcond"]').focus(); }
+  }
+});
+
+/* ---------- estados prontos para revisão ---------- */
+function demo(name) {
+  data = seed(); editing = null; panelEdit = null; adding = false; query = ''; onlyAction = false; open = new Set(); closed = new Set();
+  tab = { notes: 4, delcat: 4, about: 5, mast: 0, pact: 1 }[name] ?? 3;
+  if (name === 'empty') {
+    Object.assign(data, { resources: [], features: [], categories: [], notes: [], senses: [], prof: { 'Armas': [], 'Armaduras': [], 'Idiomas': [], 'Outras': [] }, def: { 'Resistências': [], 'Vulnerabilidades': [], 'Imunidades': [], 'Imunidades a condição': [] } });
+    BLOCKS.forEach(([k]) => data.about[k] = '');
+  }
+  if (name === 'mast') data.mastery = [{ id: 40, weapon: 'Adaga *', prop: 'propriedade de exemplo' }];
+  if (name === 'pact') data.pact = { level: 1, total: 2, left: 1 };
+  if (name === 'cond') data.conditions = ['Envenenado', 'Exaustão'];
+  if (name === 'tool') data.tools = [{ id: 50, name: 'Suprimentos de alquimista *', attr: 'Inteligência', level: 'Proficiente' }];
+  render();
+  if (name === 'feat') $('[data-act="edit"][data-key="feat:12"]').click();
+  if (name === 'delcat') { $('[data-act="edit"][data-key="catedit:22"]').click(); $('#remove').click(); }
+  if (name === 'about') $('[data-act="edit"][data-key="about:look"]').click();
+  if (name === 'res') $('[data-act="edit"][data-key="res:2"]').click();
+  if (name === 'def') $('[data-act="panel"][data-key="def"]').click();
+  if (name === 'cond') $('[data-act="addcond"]').click();
+  if (name === 'senses') $('[data-act="panel"][data-key="senses"]').click();
+  if (name === 'tool') $('[data-act="edit"][data-key="tool:50"]').click();
+  if (name === 'prof') $('[data-act="panel"][data-key="prof"]').click();
+}
+$$('[data-demo]').forEach(b => b.onclick = () => demo(b.dataset.demo));
+$('#notes-toggle').onclick = e => e.target.setAttribute('aria-pressed', !document.body.classList.toggle('no-notes'));
+render();
+</script>
+</body>
+</html>

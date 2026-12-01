@@ -3,8 +3,8 @@
 Aplicação web pessoal (hobby) para criar e gerenciar fichas de D&D 5e, com regras de 2014 e 2024
 combináveis na mesma ficha. Um único usuário (o Manuel), em desktop e laptop. Não é portfólio.
 
-Ordem de leitura: este arquivo → `local/memoria-do-projeto.md` (estado e decisões) → `local/plano-etapas.md`
-(fases) → os docs abaixo, sob demanda. Análise do Roll20: `local/analise-roll20.md`.
+Ordem de leitura: este arquivo → `docs/memoria-do-projeto.md` (estado e decisões) → `docs/plano-etapas.md`
+(fases) → os docs abaixo, sob demanda. Análise do Roll20: `local/analise-roll20.md` (fora do git).
 
 ## Documentos de planejamento (raiz)
 
@@ -68,7 +68,9 @@ Rolagem de dados · efeitos ativáveis · experiência mobile (só no fim) · ex
 
 ## Onde fica o quê
 
-- `local/`: spec, planos e memória do projeto. Fora do git (no `.gitignore`).
-  Spec e plano não vão para o repositório.
+- `docs/`: memória, plano de etapas, planos das próximas fases e wireframes. **Vai para o git**, para o trabalho
+  seguir em outra máquina; como o repositório é público, vale nela a seção "Repositório público".
+- `local/`: material antigo ou sensível (análise do Roll20, direção visual, amostras, planos das fases 4 e 5).
+  Fora do git (no `.gitignore`); só existe na máquina em que foi criado.
 - Git iniciado em 2026-12-01. Commit só a pedido do Manuel.
 - Código do domínio em `src/modules/characters/`, com os testes ao lado do arquivo.

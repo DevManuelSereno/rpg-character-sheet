@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.6: login, personagens e criação</title>
+<meta name="description" content="Wireframe das telas de entrada, lista de personagens e criação.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body>
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.6 · início</strong>
+  <fieldset><legend>Entrar</legend>
+    <button type="button" data-demo="login">Normal</button>
+    <button type="button" data-demo="wrong">Senha errada</button>
+    <button type="button" data-demo="expired">Sessão expirada</button>
+    <button type="button" data-demo="offline">Sem conexão</button>
+  </fieldset>
+  <fieldset><legend>Personagens</legend>
+    <button type="button" data-demo="list">Lista</button>
+    <button type="button" data-demo="delete">Excluindo</button>
+    <button type="button" data-demo="first">Primeiro uso</button>
+    <button type="button" data-demo="loading">Carregando</button>
+    <button type="button" data-demo="error">Erro</button>
+    <button type="button" data-demo="new">Novo</button>
+  </fieldset>
+  <fieldset><legend>Notas</legend><button type="button" id="notes-toggle" aria-pressed="true">Mostrar</button></fieldset>
+  <a href="3.6-ajustes.html" style="color:#fff">Ajustes da ficha →</a>
+</div>
+
+<div id="screen"></div>
+
+<ol class="notes" id="notes" aria-label="Notas do wireframe"></ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ABIL = ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
+const RULES = ['2024', '2014', 'Própria'];
+let uid = 10;
+const seed = () => [
+  { id: 1, name: 'Zumber', cls: 'Mago', level: 3, species: 'Yuan-ti Puro-Sangue', rules: '2024', updated: 4 },
+  { id: 2, name: 'Brisa *', cls: 'Ladino', level: 5, species: 'Halfling', rules: '2024', updated: 3 },
+  { id: 3, name: 'Torvin *', cls: 'Clérigo', level: 2, species: 'Anão', rules: '2014', updated: 2 },
+  { id: 4, name: 'Ilsa *', cls: 'Guerreiro', level: 8, species: 'Humana', rules: 'Própria', updated: 1 }
+];
+const DATES = { 5: 'agora', 4: 'hoje', 3: 'ontem', 2: 'há 5 dias', 1: 'há 3 semanas' };
+let chars = seed(), view = 'login', status = 'ok', banner = '', busy = false, query = '', cls = '', sort = 'updated', confirmId = null, fresh = null, message = '';
+
+const NOTES = {
+  login: ['<b>Entrar.</b> Só e-mail e senha. Não há cadastro: a conta é criada no painel do Supabase.', '<b>Senha.</b> Sem tela de recuperação no MVP; a troca é feita no painel do Supabase.', '<b>Erros.</b> A mensagem não diz se foi o e-mail ou a senha.'],
+  list: ['<b>Lista.</b> Busca por nome, filtro por classe e ordem. Clicar no card abre a ficha.', '<b>Duplicar.</b> Cria "Nome (cópia)" e destaca o card novo.', '<b>Excluir.</b> Confirmação no próprio card, citando o nome e o que se perde. Não há lixeira.', '<b>Dados.</b> Só o Zumber é real; os outros (*) são exemplos.'],
+  new: ['<b>Criar.</b> Um formulário curto. Só o nome é obrigatório; o resto se completa na ficha, com a edição na própria linha.', '<b>Rascunho.</b> Nada é gravado antes de "Criar ficha".']
+};
+
+const opts = (list, sel) => list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${v}" ${v === sel ? 'selected' : ''}>${t}</option>`; }).join('');
+
+function loginView() {
+  return `<main><section class="panel narrow" aria-labelledby="t"><span class="mark">1</span><h1 id="t">Entrar</h1>
+    <form class="stackform" id="login" novalidate style="margin-top:14px">
+      <div role="alert" id="banner" class="banner ${status === 'info' ? '' : 'bad'}" ${banner ? '' : 'hidden'}>${banner}</div>
+      <label>E-mail<input name="email" type="email" autocomplete="username"><span class="err" data-err="email"></span></label>
+      <label>Senha<input name="password" type="password" autocomplete="current-password"><span class="err" data-err="password"></span></label>
+      <button type="submit" class="primary" ${busy ? 'disabled' : ''}>${busy ? 'Entrando…' : 'Entrar'}</button>
+    </form></section></main>`;
+}
+
+function shown() {
+  return chars.filter(c => c.name.toLowerCase().includes(query) && (!cls || c.cls === cls))
+    .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'pt-BR') : sort === 'level' ? b.level - a.level : b.updated - a.updated);
+}
+function card(c) {
+  const actions = confirmId === c.id
+    ? `<span style="flex:1">Excluir <b>${esc(c.name)}</b>? A ficha e as imagens se perdem, sem como desfazer.</span><button type="button" class="primary" data-act="yes" data-id="${c.id}">Excluir</button><button type="button" data-act="no" data-id="${c.id}">Manter</button>`
+    : `<button type="button" data-act="dup" data-id="${c.id}" aria-label="Duplicar ${esc(c.name)}">Duplicar</button><button type="button" data-act="del" data-id="${c.id}" aria-label="Excluir ${esc(c.name)}">Excluir</button>`;
+  return `<li class="panel card ${fresh === c.id ? 'new' : ''}"><button type="button" class="open" data-act="open" data-id="${c.id}"><span class="portrait">retrato</span>
+      <span><b style="font-size:20px">${esc(c.name)}</b><span style="display:block">${esc(c.cls) || 'Sem classe'} ${c.level} · ${esc(c.species) || 'Sem espécie'}</span><span class="muted" style="display:block">Regras ${c.rules} · editada ${DATES[c.updated]}</span></span></button>
+    <div class="actions">${actions}</div></li>`;
+}
+function listBody() {
+  if (status === 'loading') return `<ul class="cards" aria-busy="true" aria-label="Carregando personagens">${[1, 2, 3].map(() => '<li class="panel"><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:40%"></div></li>').join('')}</ul>`;
+  if (status === 'error') return '<div class="sec empty" role="alert"><span>Não foi possível carregar os personagens. Confira a conexão.</span><button type="button" data-act="retry">Tentar de novo</button></div>';
+  if (!chars.length) return '<div class="sec empty"><span>Nenhum personagem ainda. As suas fichas aparecem aqui.</span><button type="button" class="primary" data-act="new">Criar o primeiro personagem</button></div>';
+  const list = shown();
+  if (!list.length) return '<div class="sec empty"><span>Nenhum personagem com essa busca ou esse filtro.</span><button type="button" data-act="clear">Limpar busca e filtro</button></div>';
+  return `<ul class="cards">${list.map(card).join('')}</ul>`;
+}
+function listView() {
+  const classes = [...new Set(chars.map(c => c.cls).filter(Boolean))].sort();
+  return `<header class="appbar"><b>Fichas</b><span class="spacer"></span><button type="button" data-act="logout">Sair</button></header>
+    <main><div class="page"><div class="row" style="justify-content:space-between"><h1>Personagens</h1><button type="button" class="primary" data-act="new">+ Novo personagem</button></div>
+      <div class="tools" style="position:relative;padding-top:0"><span class="mark">1</span><label for="q">Buscar</label><input id="q" type="search" placeholder="Nome" value="${esc(query)}">
+        <label for="cls">Classe</label><select id="cls" style="width:160px">${opts([['', 'Todas'], ...classes], cls)}</select>
+        <label for="sort">Ordem</label><select id="sort" style="width:180px">${opts([['updated', 'Editados há pouco'], ['name', 'Nome'], ['level', 'Nível']], sort)}</select></div>
+      <div role="status" class="toast">${message}</div>
+      <div id="list">${listBody()}</div></div></main>`;
+}
+function newView() {
+  const f = (label, name, extra = '') => `<label>${label}<input name="${name}" ${extra}><span class="err" data-err="${name}"></span></label>`;
+  return `<header class="appbar"><button type="button" data-act="cancel">← Personagens</button></header>
+    <main><section class="panel" style="width:min(720px,100%);margin:0 auto;padding:20px" aria-labelledby="t"><span class="mark">1</span><h1 id="t">Novo personagem</h1>
+      <form class="stackform" id="create" novalidate style="margin-top:14px"><span class="draft">Rascunho: só é criado ao salvar</span>
+        ${f('Nome', 'name')}
+        <div class="fields">${f('Classe', 'cls')}${f('Nível', 'level', 'value="1" inputmode="numeric"')}<label>Regras<select name="rules">${opts(RULES, '2024')}</select></label></div>
+        <div class="fields">${f('Espécie', 'species')}${f('Antecedente', 'background')}</div>
+        <fieldset style="border:1px solid var(--line);border-radius:4px;padding:10px"><legend>Atributos</legend><div class="abil-in">${ABIL.map((a, i) => f(a, 'a' + i, 'value="10" inputmode="numeric"')).join('')}</div></fieldset>
+        <div class="row"><span class="push"></span><button type="button" data-act="cancel">Cancelar</button><button type="submit" class="primary">Criar ficha</button></div>
+      </form></section></main>`;
+}
+function render() {
+  $('#screen').innerHTML = { login: loginView, list: listView, new: newView }[view]();
+  $('#notes').innerHTML = NOTES[view].map(n => `<li>${n}</li>`).join('');
+}
+function go(v, focus) { view = v; render(); (focus ? $(focus) : $('#screen input, #screen button')).focus(); }
+
+$('#screen').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = Number(b.dataset.id), c = chars.find(x => x.id === id);
+  switch (b.dataset.act) {
+    case 'new': confirmId = null; return go('new', '[name=name]');
+    case 'cancel': return go('list', '[data-act=new]');
+    case 'open': message = `A ficha de ${esc(c.name)} abriria agora.`; fresh = null; render(); return $(`[data-act=open][data-id="${id}"]`).focus();
+    case 'dup': { const copy = { ...c, id: ++uid, name: c.name + ' (cópia)', updated: 5 }; chars.push(copy); query = ''; cls = ''; sort = 'updated'; confirmId = null; fresh = copy.id; message = `${esc(copy.name)} foi criado.`; render(); return $(`[data-act=open][data-id="${copy.id}"]`).focus(); }
+    case 'del': confirmId = id; message = ''; render(); return $('[data-act=yes]').focus();
+    case 'no': confirmId = null; render(); return $(`[data-act=del][data-id="${id}"]`).focus();
+    case 'yes': chars = chars.filter(x => x.id !== id); confirmId = null; message = `${esc(c.name)} foi excluído.`; if (cls && !chars.some(x => x.cls === cls)) cls = ''; render(); return ($('[data-act=open]') || $('[data-act=new]')).focus();
+    case 'clear': query = ''; cls = ''; render(); return $('#q').focus();
+    case 'retry': status = 'loading'; render(); return setTimeout(() => { status = 'ok'; render(); }, 600);
+    case 'logout': banner = ''; busy = false; status = 'ok'; return go('login', '[name=email]');
+  }
+});
+$('#screen').addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { query = t.value.toLowerCase(); confirmId = null; $('#list').innerHTML = listBody(); }
+  if (t.id === 'cls' || t.id === 'sort') { if (t.id === 'cls') cls = t.value; else sort = t.value; confirmId = null; $('#list').innerHTML = listBody(); }
+});
+$('#screen').addEventListener('keydown', e => { if (e.key === 'Escape' && confirmId) { const id = confirmId; confirmId = null; render(); $(`[data-act=del][data-id="${id}"]`).focus(); } });
+
+function validate(form, rules) {
+  let bad = null;
+  $$('[data-err]', form).forEach(s => s.textContent = ''); $$('[aria-invalid]', form).forEach(i => i.removeAttribute('aria-invalid'));
+  rules.forEach(([name, ok, msg]) => {
+    const el = form.elements.namedItem(name);
+    if (!ok(el.value.trim())) { el.setAttribute('aria-invalid', 'true'); $(`[data-err="${name}"]`, form).textContent = msg; bad ||= el; }
+  });
+  bad?.focus(); return !bad;
+}
+const int = (min, max) => v => /^\d+$/.test(v) && +v >= min && +v <= max;
+$('#screen').addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.id === 'login') {
+    if (!validate(form, [['email', v => /.+@.+/.test(v), 'Digite o seu e-mail.'], ['password', v => v.length > 0, 'Digite a senha.']])) return;
+    const button = $('button[type=submit]', form); button.disabled = true; button.textContent = 'Entrando…';
+    return setTimeout(() => { status = 'ok'; message = ''; go('list', '[data-act=new]'); }, 600);
+  }
+  if (!validate(form, [['name', v => v.length > 0, 'Dê um nome ao personagem.'], ['level', int(1, 20), 'Use um nível de 1 a 20.'], ...ABIL.map((_, i) => ['a' + i, int(1, 30), 'De 1 a 30.'])])) return;
+  const v = n => form.elements.namedItem(n).value.trim();
+  const c = { id: ++uid, name: v('name'), cls: v('cls'), level: Number(v('level')), species: v('species'), rules: v('rules'), updated: 5 };
+  chars.push(c); query = ''; cls = ''; sort = 'updated'; fresh = c.id; message = `${esc(c.name)} foi criado. A ficha abriria agora.`; status = 'ok';
+  go('list', `[data-act=open][data-id="${c.id}"]`);
+});
+
+function demo(name) {
+  chars = seed(); status = 'ok'; banner = ''; busy = false; query = ''; cls = ''; sort = 'updated'; confirmId = null; fresh = null; message = '';
+  view = ['login', 'wrong', 'expired', 'offline'].includes(name) ? 'login' : name === 'new' ? 'new' : 'list';
+  if (name === 'wrong') banner = 'E-mail ou senha não conferem.';
+  if (name === 'expired') { banner = 'Sua sessão terminou. Entre de novo.'; status = 'info'; }
+  if (name === 'offline') banner = 'Sem conexão. Confira a rede e tente de novo.';
+  if (name === 'delete') confirmId = 1;
+  if (name === 'first') chars = [];
+  if (name === 'loading' || name === 'error') status = name;
+  render();
+}
+$$('[data-demo]').forEach(b => b.onclick = () => demo(b.dataset.demo));
+$('#notes-toggle').onclick = e => e.target.setAttribute('aria-pressed', !document.body.classList.toggle('no-notes'));
+render();
+</script>
+</body>
+</html>

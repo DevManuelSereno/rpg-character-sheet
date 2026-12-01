@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.6: ajustes e configurações da ficha</title>
+<meta name="description" content="Wireframe dos ajustes avançados do cabeçalho e das perícias e das configurações da ficha.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body>
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.6 · ajustes</strong>
+  <fieldset><legend>Abrir</legend>
+    <button type="button" data-demo="ability">Atributo</button>
+    <button type="button" data-demo="skill">Perícia</button>
+    <button type="button" data-demo="ac">CA</button>
+    <button type="button" data-demo="init">Iniciativa</button>
+    <button type="button" data-demo="speed">Deslocamento</button>
+    <button type="button" data-demo="pb">Proficiência</button>
+    <button type="button" data-demo="hp">Pontos de vida</button>
+    <button type="button" data-demo="settings">Configurações</button>
+  </fieldset>
+  <fieldset><legend>Ficha</legend>
+    <button type="button" data-demo="normal">Normal</button>
+    <button type="button" data-demo="manual">Com valores meus</button>
+    <button type="button" id="notes-toggle" aria-pressed="true">Notas</button>
+  </fieldset>
+  <a href="3.6-inicio.html" style="color:#fff">← Telas de início</a>
+</div>
+
+<header class="appbar">
+  <button type="button" disabled>← Personagens</button>
+  <span class="spacer"></span>
+  <button type="button" disabled>Duplicar</button>
+  <button type="button" data-open="settings">Configurações da ficha</button>
+</header>
+
+<main>
+  <h1 class="sr">Ficha de Zumber, ajustes</h1>
+  <div class="head">
+    <div class="head-top">
+      <section class="panel" aria-labelledby="id-title"><span class="mark">2</span><h2 id="id-title">Zumber</h2><div>Mago (Necromancia) 3</div>
+        <div class="stat-row" style="max-width:320px;margin-top:8px"><span>Bônus de proficiência</span><b class="num" id="v-pb"></b><button type="button" class="gear" data-open="pb" aria-label="Ajustar o bônus de proficiência">⚙</button></div>
+        <div class="stat-row" style="max-width:320px;margin-top:6px"><span>Iniciativa</span><b class="num" id="v-init"></b><button type="button" class="gear" data-open="init" aria-label="Ajustar a iniciativa">⚙</button></div>
+      </section>
+      <section class="panel" aria-labelledby="hp-title"><span class="mark">3</span><div class="panel-head"><h2 id="hp-title">Pontos de vida</h2><button type="button" class="gear" data-open="hp" aria-label="Ajustar pontos de vida e dados de vida">⚙</button></div><div id="v-hp"></div></section>
+    </div>
+    <div class="head-band">
+      <section class="abilities" aria-label="Atributos" id="abilities"></section>
+      <section class="panel acspeed" aria-labelledby="ac-title"><h2 id="ac-title" style="font-size:17px">CA e deslocamento</h2>
+        <div class="stat-row"><span>Classe de Armadura</span><b class="num" id="v-ac"></b><button type="button" class="gear" data-open="ac" aria-label="Ajustar a Classe de Armadura">⚙</button></div>
+        <div class="stat-row"><span>Deslocamento</span><b class="num" id="v-speed"></b><button type="button" class="gear" data-open="speed" aria-label="Ajustar o deslocamento">⚙</button></div>
+      </section>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="stack left"><section class="panel"><span class="mark">4</span><h2 style="font-size:17px">Perícias</h2><ul class="list" id="skills"></ul></section></div>
+    <div class="center"><div class="ph">Abas: ver 3.2 a 3.5</div></div>
+    <div class="stack right"><div class="ph">Recursos, defesas, condições e sentidos: ver 3.5</div></div>
+  </div>
+</main>
+
+<div class="autosave" role="status" id="autosave">✓ Salvo</div>
+
+<dialog id="adv" class="wide" aria-labelledby="adv-title">
+  <form id="adv-form" novalidate>
+    <h3 id="adv-title"></h3>
+    <div id="adv-body"></div>
+    <div class="err" id="adv-err" role="alert"></div>
+    <div class="foot"><button type="button" id="adv-cancel">Cancelar</button><button type="submit" class="primary">Aplicar</button></div>
+  </form>
+</dialog>
+
+<ol class="notes" aria-label="Notas do wireframe">
+  <li><b>Um ajuste só.</b> Cada engrenagem abre a conta, parcela a parcela, atualizada enquanto se digita; "Usar um valor meu" troca o resultado, e a ficha mostra o calculado ao lado.</li>
+  <li><b>Cadeia.</b> Mudar a base de um atributo recalcula modificador, saves, perícias, CA e iniciativa. Um valor seu nunca é apagado pelo recálculo.</li>
+  <li><b>Pontos de vida.</b> Máximo digitado à mão (não há progressão automática no MVP) e dados de vida por classe.</li>
+  <li><b>Perícias.</b> O círculo alterna sem proficiência, proficiente e especialista; a engrenagem abre o ajuste.</li>
+  <li><b>Configurações.</b> Valem para esta ficha: unidades, regras padrão de itens novos e ações padrão no Combate.</li>
+  <li><b>Dados.</b> Atributos, PV e saves vêm da ficha. Deslocamento e dados de vida são exemplo. A CA calculada sem armadura é 12; o Roll20 mostra 10.</li>
+</ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const fmt = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const ABIL = ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
+const SKILLS = [['Acrobacia', 1], ['Arcana', 3, 1], ['Atletismo', 0], ['Atuação', 5], ['Enganação', 5], ['Furtividade', 1], ['História', 3], ['Intimidação', 5], ['Intuição', 4, 1], ['Investigação', 3, 1], ['Lidar com animais', 4], ['Medicina', 4], ['Natureza', 3], ['Percepção', 4], ['Persuasão', 5], ['Prestidigitação', 1], ['Religião', 3], ['Sobrevivência', 4]];
+const LEVELS = ['sem proficiência', 'proficiente', 'especialista'];
+const LEVEL = 3;
+const seed = () => ({
+  ab: [8, 15, 18, 18, 17, 17].map(base => ({ base, bonus: 0, manual: null, saveProf: false, saveBonus: 0, saveManual: null, notes: '' })),
+  sk: SKILLS.map(([name, ab, level]) => ({ name, ab, level: level || 0, bonus: 0, manual: null, notes: '' })),
+  ac: { bonus: 0, manual: null, notes: '' }, init: { bonus: 0, manual: null, notes: '' }, pb: { manual: null },
+  speed: { base: 9, bonus: 0, fly: 0, swim: 0, climb: 0, notes: '' },
+  hp: { cur: 24, max: 24, dice: [{ cls: 'Mago', die: 'd6', total: 3, used: 0 }] },
+  set: { distance: 'm', weight: 'kg', rules: '2024', std: true }
+});
+let data = seed(), ctx = null;
+
+/* ---------- cálculos de exemplo (no app, ficam fora da interface) ---------- */
+const pbCalc = () => 2 + Math.floor((LEVEL - 1) / 4);
+const pb = d => d.pb.manual ?? pbCalc();
+const score = (d, i) => d.ab[i].manual ?? d.ab[i].base + d.ab[i].bonus;
+const mod = (d, i) => Math.floor((score(d, i) - 10) / 2);
+const saveCalc = (d, i) => mod(d, i) + (d.ab[i].saveProf ? pb(d) : 0) + d.ab[i].saveBonus;
+const skillCalc = (d, s) => mod(d, s.ab) + pb(d) * s.level + s.bonus;
+const acCalc = d => 10 + mod(d, 1) + d.ac.bonus;
+const initCalc = d => mod(d, 1) + d.init.bonus;
+/* a ficha guarda metros; 1,5 m = 5 ft = 1 quadrado */
+const dist = (m, u) => u === 'ft' ? fmt(m / 1.5 * 5) + ' ft' : u === 'qd' ? fmt(m / 1.5) + ' qd' : fmt(m) + ' m';
+
+/* ---------- ficha ---------- */
+const calcNote = (manual, calc) => manual !== null ? `<small class="ovr" style="display:block">✎ calc. ${calc}</small>` : '';
+function render() {
+  const d = data;
+  $('#abilities').innerHTML = ABIL.map((name, i) => { const a = d.ab[i]; return `<div class="panel ab">${i === 0 ? '<span class="mark">1</span>' : ''}<button type="button" class="gear" data-open="ability" data-i="${i}" aria-label="Ajustar ${name}">⚙</button>
+    <span class="name">${name}</span><b class="mod num">${sign(mod(d, i))}</b><span class="muted num">valor ${score(d, i)}${a.manual !== null ? ` <small class="ovr">✎ calc. ${a.base + a.bonus}</small>` : ''}</span>
+    <span class="ab-save num">${a.saveProf ? '●' : '○'} save <b>${sign(a.saveManual ?? saveCalc(d, i))}</b>${calcNote(a.saveManual, sign(saveCalc(d, i)))}</span></div>`; }).join('');
+  $('#skills').innerHTML = d.sk.map((s, i) => `<li class="skill five"><button type="button" class="prof ${s.level ? 'on' : ''}" data-prof="${i}" aria-label="${s.name}: ${LEVELS[s.level]}. Alternar" style="${s.level === 2 ? 'box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--text)' : ''}"></button><span>${s.name}</span><span class="cap">${ABIL[s.ab].slice(0, 3)}</span><span class="val num">${sign(s.manual ?? skillCalc(d, s))}${calcNote(s.manual, sign(skillCalc(d, s)))}</span><button type="button" class="icon gear" data-open="skill" data-i="${i}" aria-label="Ajustar ${s.name}" style="min-width:28px;min-height:28px">⚙</button></li>`).join('');
+  $('#v-pb').innerHTML = sign(pb(d)) + calcNote(d.pb.manual, sign(pbCalc()));
+  $('#v-init').innerHTML = sign(d.init.manual ?? initCalc(d)) + calcNote(d.init.manual, sign(initCalc(d)));
+  $('#v-ac').innerHTML = (d.ac.manual ?? acCalc(d)) + calcNote(d.ac.manual, acCalc(d));
+  $('#v-speed').textContent = dist(d.speed.base + d.speed.bonus, d.set.distance);
+  $('#v-hp').innerHTML = `<div class="hp-big num">${d.hp.cur} <small>/ ${d.hp.max}</small></div>${d.hp.dice.map(h => `<div>Dados de vida (${esc(h.cls)}) <b class="num">${h.total - h.used}/${h.total}</b> ${h.die}</div>`).join('')}`;
+}
+
+/* ---------- um modal para todos os ajustes ---------- */
+const kv = rows => rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b class="num">${v}</b></div>`).join('');
+const num = (label, path, value, o = {}) => `<label>${label}<input data-path="${path}" data-type="${o.type || 'int'}" data-min="${o.min ?? -99}" data-max="${o.max ?? 999}" value="${value}" inputmode="numeric"></label>`;
+const override = (path, value, label) => `<label class="check"><input type="checkbox" data-ovr="${path}" ${value !== null ? 'checked' : ''}> ${label}</label>
+  <label data-ovr-field="${path}" ${value === null ? 'hidden' : ''}>Meu valor<input data-path="${path}" data-type="int" data-min="-99" data-max="999" value="${value ?? ''}"></label>`;
+const noteField = (path, value) => `<fieldset><legend>Notas</legend><textarea data-path="${path}" data-type="text" rows="2" aria-label="Notas">${esc(value)}</textarea></fieldset>`;
+const calc = id => `<div data-calc="${id}"></div>`;
+
+const SPECS = {
+  ability: (d, i) => ({ title: ABIL[i],
+    body: `<fieldset><legend>Valor do atributo</legend><div class="pair">${num('Base', `ab.${i}.base`, d.ab[i].base, { min: 1, max: 30 })}${num('Outros bônus', `ab.${i}.bonus`, d.ab[i].bonus)}</div>${calc('score')}${override(`ab.${i}.manual`, d.ab[i].manual, 'Usar um valor meu')}</fieldset>
+      <fieldset><legend>Salvaguarda</legend><label class="check"><input type="checkbox" data-path="ab.${i}.saveProf" data-type="bool" ${d.ab[i].saveProf ? 'checked' : ''}> Proficiente</label><div class="pair">${num('Outro bônus', `ab.${i}.saveBonus`, d.ab[i].saveBonus)}</div>${calc('save')}${override(`ab.${i}.saveManual`, d.ab[i].saveManual, 'Usar uma salvaguarda minha')}</fieldset>${noteField(`ab.${i}.notes`, d.ab[i].notes)}`,
+    calcs: t => ({ score: kv([['Valor calculado', t.ab[i].base + t.ab[i].bonus], ['Modificador', sign(mod(t, i))]]), save: kv([['Modificador', sign(mod(t, i))], ['Proficiência', t.ab[i].saveProf ? sign(pb(t)) : '+0'], ['Outro bônus', sign(t.ab[i].saveBonus)], ['Calculada', sign(saveCalc(t, i))]]) }) }),
+  skill: (d, i) => ({ title: d.sk[i].name,
+    body: `<fieldset><legend>Cálculo</legend><div class="pair"><label>Atributo<select data-path="sk.${i}.ab" data-type="num">${ABIL.map((a, j) => `<option value="${j}" ${j === d.sk[i].ab ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label>Proficiência<select data-path="sk.${i}.level" data-type="num">${LEVELS.map((l, j) => `<option value="${j}" ${j === d.sk[i].level ? 'selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('')}</select></label>${num('Outro bônus', `sk.${i}.bonus`, d.sk[i].bonus)}</div>${calc('v')}${override(`sk.${i}.manual`, d.sk[i].manual, 'Usar um valor meu')}</fieldset>${noteField(`sk.${i}.notes`, d.sk[i].notes)}`,
+    calcs: t => ({ v: kv([['Modificador de ' + ABIL[t.sk[i].ab], sign(mod(t, t.sk[i].ab))], ['Proficiência', sign(pb(t) * t.sk[i].level)], ['Outro bônus', sign(t.sk[i].bonus)], ['Calculado', sign(skillCalc(t, t.sk[i]))]]) }) }),
+  ac: d => ({ title: 'Classe de Armadura',
+    body: `<fieldset><legend>Cálculo</legend>${calc('v')}<div class="pair">${num('Outro bônus', 'ac.bonus', d.ac.bonus)}</div><span class="muted">Armadura e escudo vêm do que está equipado no Inventário.</span>${override('ac.manual', d.ac.manual, 'Usar um valor meu')}</fieldset>${noteField('ac.notes', d.ac.notes)}`,
+    calcs: t => ({ v: kv([['Base sem armadura', 10], ['Destreza', sign(mod(t, 1))], ['Outro bônus', sign(t.ac.bonus)], ['Calculada', acCalc(t)]]) }) }),
+  init: d => ({ title: 'Iniciativa',
+    body: `<fieldset><legend>Cálculo</legend><div class="pair">${num('Outro bônus', 'init.bonus', d.init.bonus)}</div>${calc('v')}${override('init.manual', d.init.manual, 'Usar um valor meu')}</fieldset>${noteField('init.notes', d.init.notes)}`,
+    calcs: t => ({ v: kv([['Modificador de Destreza', sign(mod(t, 1))], ['Outro bônus', sign(t.init.bonus)], ['Calculada', sign(initCalc(t))]]) }) }),
+  speed: d => ({ title: 'Deslocamento',
+    body: `<fieldset><legend>Caminhada</legend><div class="pair">${num('Base', 'speed.base', dist(d.speed.base, d.set.distance), { type: 'dist' })}${num('Outro bônus', 'speed.bonus', dist(d.speed.bonus, d.set.distance), { type: 'dist' })}</div>${calc('v')}</fieldset>
+      <fieldset><legend>Outros (0 = não tem)</legend><div class="pair">${[['Voo', 'fly'], ['Natação', 'swim'], ['Escalada', 'climb']].map(([l, k]) => num(l, 'speed.' + k, dist(d.speed[k], d.set.distance), { type: 'dist' })).join('')}</div><span class="muted">Aceita m, ft ou qd.</span></fieldset>${noteField('speed.notes', d.speed.notes)}`,
+    calcs: t => ({ v: kv([['Total', dist(t.speed.base + t.speed.bonus, t.set.distance)]]) }) }),
+  pb: d => ({ title: 'Bônus de proficiência',
+    body: `<fieldset><legend>Cálculo</legend>${calc('v')}${override('pb.manual', d.pb.manual, 'Usar um valor meu')}</fieldset>`,
+    calcs: () => ({ v: kv([['Nível total', LEVEL], ['Calculado pelo nível', sign(pbCalc())]]) }) }),
+  hp: d => ({ title: 'Pontos de vida',
+    body: `<fieldset><legend>Máximo</legend><div class="pair">${num('PV máximos', 'hp.max', d.hp.max, { min: 1 })}</div></fieldset>
+      ${d.hp.dice.map((h, i) => `<fieldset><legend>Dados de vida: ${esc(h.cls)}</legend><div class="pair"><label>Dado<select data-path="hp.dice.${i}.die" data-type="text">${['d6', 'd8', 'd10', 'd12'].map(x => `<option ${x === h.die ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${num('Total', `hp.dice.${i}.total`, h.total, { min: 0, max: 20 })}${num('Gastos', `hp.dice.${i}.used`, h.used, { min: 0, max: 20 })}</div></fieldset>`).join('')}
+      <span class="muted">Uma linha por classe da identidade.</span>`,
+    calcs: () => ({}), check: t => t.hp.dice.some(h => h.used > h.total) ? 'Os dados gastos não podem passar do total.' : '' }),
+  settings: d => ({ title: 'Configurações da ficha',
+    body: `<fieldset><legend>Unidades</legend><div class="pair"><label>Distância<select data-path="set.distance" data-type="text">${[['m', 'Metros'], ['ft', 'Pés'], ['qd', 'Quadrados']].map(([v, l]) => `<option value="${v}" ${v === d.set.distance ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Peso<select data-path="set.weight" data-type="text">${[['kg', 'Quilos'], ['lb', 'Libras']].map(([v, l]) => `<option value="${v}" ${v === d.set.weight ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></fieldset>
+      <fieldset><legend>Ficha</legend><div class="pair"><label>Regras padrão de itens novos<select data-path="set.rules" data-type="text">${['2024', '2014', 'Própria'].map(v => `<option ${v === d.set.rules ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+      <label class="check"><input type="checkbox" data-path="set.std" data-type="bool" ${d.set.std ? 'checked' : ''}> Mostrar as ações padrão no Combate</label></fieldset>`,
+    calcs: () => ({}) })
+};
+
+const setPath = (obj, path, value) => { const keys = path.split('.'), last = keys.pop(); keys.reduce((o, k) => o[k], obj)[last] = value; };
+function parseDist(raw, fallback) {
+  const m = raw.trim().match(/^([+-]?\d+(?:[.,]\d+)?)\s*(m|ft|qd)?$/i); if (!m) return null;
+  const n = Number(m[1].replace(',', '.')), u = (m[2] || fallback).toLowerCase();
+  return u === 'ft' ? n / 5 * 1.5 : u === 'qd' ? n * 1.5 : n;
+}
+/* lê o formulário num rascunho; devolve o rascunho e o primeiro campo inválido */
+function readDraft() {
+  const draft = structuredClone(data); let bad = null, msg = '';
+  $$('#adv [data-path]').forEach(el => {
+    el.removeAttribute('aria-invalid');
+    const { path, type } = el.dataset, ovr = $(`#adv [data-ovr="${path}"]`);
+    if (ovr && !ovr.checked) return setPath(draft, path, null);
+    let value, error = '';
+    if (type === 'bool') value = el.checked;
+    else if (type === 'text') value = el.value;
+    else if (type === 'num') value = Number(el.value);
+    else if (type === 'dist') { value = parseDist(el.value, data.set.distance); if (value === null) error = 'Use uma distância como 9 m, 30 ft ou 6 qd.'; }
+    else {
+      const raw = el.value.trim().replace('−', '-'), min = +el.dataset.min, max = +el.dataset.max;
+      if (!/^[+-]?\d+$/.test(raw) || +raw < min || +raw > max) error = `Use um número inteiro de ${min} a ${max}.`; else value = Number(raw);
+    }
+    if (error) { el.setAttribute('aria-invalid', 'true'); if (!bad) { bad = el; msg = error; } }
+    else setPath(draft, path, value);
+  });
+  return { draft, bad, msg };
+}
+function autoValue(d, path) {
+  const [group, i, key] = path.split('.');
+  if (group === 'ab') return key === 'manual' ? d.ab[i].base + d.ab[i].bonus : saveCalc(d, Number(i));
+  if (group === 'sk') return skillCalc(d, d.sk[i]);
+  return { ac: acCalc, init: initCalc, pb: pbCalc }[group](d);
+}
+function refresh() {
+  const { draft } = readDraft(), calcs = ctx.spec.calcs(draft);
+  $$('#adv [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid')); // o erro só aparece ao aplicar
+  Object.entries(calcs).forEach(([id, html]) => $(`#adv [data-calc="${id}"]`).innerHTML = html);
+}
+function openModal(kind, i, opener) {
+  const spec = SPECS[kind](data, i);
+  ctx = { spec, opener };
+  $('#adv-title').textContent = spec.title; $('#adv-body').innerHTML = spec.body; $('#adv-err').textContent = '';
+  refresh(); $('#adv').showModal();
+}
+const selectorFor = b => `[data-open="${b.dataset.open}"]${b.dataset.i !== undefined ? `[data-i="${b.dataset.i}"]` : ''}`;
+$('#adv-form').addEventListener('input', e => {
+  $('#adv-err').textContent = '';
+  const path = e.target.dataset.ovr;
+  if (path) {
+    const field = $(`#adv [data-ovr-field="${path}"]`), input = $('input', field); field.hidden = !e.target.checked;
+    // o campo começa com o calculado, para ajustar a partir dele
+    if (e.target.checked) { if (!input.value) input.value = autoValue(readDraft().draft, path); input.focus(); input.select(); }
+  }
+  refresh();
+});
+$('#adv-form').onsubmit = e => {
+  e.preventDefault();
+  const { draft, bad, msg } = readDraft(), extra = !bad && ctx.spec.check?.(draft);
+  if (bad || extra) { $('#adv-err').textContent = msg || extra; return (bad || $('#adv input')).focus(); }
+  draft.hp.cur = Math.min(draft.hp.cur, draft.hp.max);
+  data = draft; render(); saved(); $('#adv').close();
+};
+$('#adv-cancel').onclick = () => $('#adv').close();
+$('#adv').addEventListener('close', () => $(ctx.opener)?.focus());
+
+let timer;
+function saved() { const s = $('#autosave'); s.textContent = '… Salvando'; clearTimeout(timer); timer = setTimeout(() => s.textContent = '✓ Salvo', 700); }
+document.addEventListener('click', e => {
+  const open = e.target.closest('[data-open]');
+  if (open) return openModal(open.dataset.open, open.dataset.i === undefined ? undefined : Number(open.dataset.i), selectorFor(open));
+  const prof = e.target.closest('[data-prof]');
+  if (prof) { const s = data.sk[prof.dataset.prof]; s.level = (s.level + 1) % 3; render(); saved(); $(`[data-prof="${prof.dataset.prof}"]`).focus(); }
+});
+
+function demo(name) {
+  if ($('#adv').open) $('#adv').close();
+  data = seed();
+  if (name === 'manual') { data.ab[2].saveManual = 6; data.sk[8].manual = 7; data.ac.manual = 10; }
+  render();
+  const target = { ability: '[data-open="ability"][data-i="2"]', skill: '[data-open="skill"][data-i="8"]' }[name] || (SPECS[name] ? `[data-open="${name}"]` : null);
+  if (target) $(target).click();
+}
+$$('[data-demo]').forEach(b => b.onclick = e => { e.stopPropagation(); demo(b.dataset.demo); });
+$('#notes-toggle').onclick = e => e.target.setAttribute('aria-pressed', !document.body.classList.toggle('no-notes'));
+render();
+</script>
+</body>
+</html>

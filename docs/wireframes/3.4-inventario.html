@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.4: aba Inventário</title>
+<meta name="description" content="Wireframe da aba Inventário: moedas, carga, itens, equipar e sintonização.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body>
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.4</strong>
+  <fieldset><legend>Mostrar estado</legend>
+    <button type="button" data-demo="normal">Normal</button>
+    <button type="button" data-demo="open">Linha aberta</button>
+    <button type="button" data-demo="edit">Editando armadura</button>
+    <button type="button" data-demo="new">Novo item</button>
+    <button type="button" data-demo="remove">Removendo</button>
+    <button type="button" data-demo="near">Perto da carga</button>
+    <button type="button" data-demo="over">Acima da carga</button>
+    <button type="button" data-demo="modal">Ajuste da carga</button>
+    <button type="button" data-demo="empty">Mochila vazia</button>
+  </fieldset>
+  <fieldset><legend>Notas</legend>
+    <button type="button" id="notes-toggle" aria-pressed="true">Mostrar</button>
+  </fieldset>
+  <span>A aba funciona de verdade, sem salvar nada: recarregar volta ao começo.</span>
+</div>
+
+<header class="appbar">
+  <button type="button" disabled>← Personagens</button>
+  <span class="spacer"></span>
+  <button type="button" disabled>Duplicar</button>
+  <button type="button" disabled>Configurações da ficha</button>
+</header>
+
+<main>
+  <h1 class="sr">Ficha de Zumber, aba Inventário</h1>
+  <div class="ph">Cabeçalho (identidade, pontos de vida, atributos, CA e deslocamento): ver o 3.1</div>
+
+  <div class="cols">
+    <div class="stack left"><div class="ph">Perícias e proficiências: ver o 3.1</div></div>
+
+    <div class="center">
+      <div class="tabs" role="tablist" aria-label="Seções da ficha">
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Combate</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Magias</button>
+        <button type="button" role="tab" aria-selected="true" aria-controls="inventory" id="tab-inv">Inventário</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Características</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Anotações</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Sobre</button>
+      </div>
+      <div role="tabpanel" id="inventory" aria-labelledby="tab-inv">
+        <h2 class="sr">Inventário</h2>
+        <div class="tabpanel">
+          <section class="panel" aria-labelledby="money-title">
+            <span class="mark">1</span>
+            <div class="panel-head"><h3 id="money-title">Moedas e carga</h3></div>
+            <div class="money" id="money"></div>
+            <div class="load" id="load"></div>
+          </section>
+          <div class="tools" style="position:relative;padding-top:0">
+            <span class="mark">2</span>
+            <label for="q">Buscar</label>
+            <input id="q" type="search" placeholder="Nome do item">
+            <span id="filters" class="row"></span>
+          </div>
+          <div id="items"></div>
+          <div class="toast" id="msg" role="status"></div>
+          <div id="attune"></div>
+          <section class="sec" style="position:relative">
+            <div class="sec-head"><h3><label class="sec-toggle" for="other">Outras posses</label></h3></div>
+            <textarea id="other" class="free" rows="3" placeholder="Terras, dívidas, favores, o que não precisa de peso nem quantidade"></textarea>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack right">
+      <section class="panel" aria-labelledby="ac-title">
+        <span class="mark">5</span>
+        <h3 id="ac-title">CA do cabeçalho</h3>
+        <div id="ac"></div>
+      </section>
+      <div class="ph">Recursos, defesas, condições e sentidos: ver o 3.1</div>
+    </div>
+  </div>
+</main>
+
+<div class="autosave" role="status" id="autosave">✓ Salvo</div>
+
+<dialog id="adv" aria-labelledby="adv-title">
+  <form id="adv-form" novalidate>
+    <h3 id="adv-title">Capacidade de carga</h3>
+    <div id="adv-calc"></div>
+    <label class="check"><input type="checkbox" id="cap-on"> Usar uma capacidade minha</label>
+    <label id="cap-field" hidden>Minha capacidade (kg)<input id="cap-val" inputmode="decimal"></label>
+    <div class="dlg-block"><label class="check"><input type="checkbox" id="coins-on"> Somar o peso das moedas (100 moedas = 1 kg)</label></div>
+    <div class="err" id="adv-err" role="alert"></div>
+    <div class="foot"><button type="button" id="adv-cancel">Cancelar</button><button type="submit" class="primary">Aplicar</button></div>
+  </form>
+</dialog>
+
+<ol class="notes" aria-label="Notas do wireframe">
+  <li><b>Moedas e carga.</b> Cada moeda tem −, + e campo para digitar. A capacidade vem da Força; a engrenagem mostra a conta, aceita um valor seu e liga o peso das moedas. A barra tem três estados: dentro (verde), perto do limite a partir de 80% (amarelo) e acima (vermelho). Passar do limite avisa, mas não impede. Estas são as únicas cores do wireframe.</li>
+  <li><b>Busca e filtro.</b> Filtram a lista de itens.</li>
+  <li><b>Itens.</b> Uma lista só. O botão quadrado equipa armas, armaduras e escudos; a quantidade muda na linha, e o peso e o valor mostrados são o total daquela linha. "+" abre um rascunho.</li>
+  <li><b>Sintonização.</b> Mostra os itens marcados como sintonizados, com limite de 3. É o mesmo dado do item, não uma lista separada.</li>
+  <li><b>CA.</b> Armadura e escudo equipados entram na conta. Equipar outra armadura tira a anterior. O valor manual continua na engrenagem da CA, no cabeçalho.</li>
+  <li><b>Fora desta fase.</b> Arma do inventário não cria ataque (decidido antes). Imagem do item entra na fase 9.</li>
+  <li><b>Dados.</b> O inventário do Zumber está vazio no Roll20: todos os itens e moedas são exemplos (*).</li>
+</ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const STR = 8, DEX = 2, ATTUNE_MAX = 3;
+const TYPES = ['Item', 'Arma', 'Armadura', 'Escudo', 'Consumível', 'Ferramenta'];
+const EQUIPABLE = ['Arma', 'Armadura', 'Escudo'];
+const COINS = [['pc', 'Cobre'], ['pp', 'Prata'], ['pe', 'Electrum'], ['po', 'Ouro'], ['pl', 'Platina']];
+
+const item = o => ({ name: '', type: 'Item', qty: 1, weight: 0, value: 0, coin: 'po', equipped: false, needs: false, attuned: false, rules: '2024', category: 'Leve', base: 11, bonus: 2, damage: '', props: '', desc: '', ...o });
+const seed = () => ({
+  coins: { pc: 12, pp: 30, pe: 0, po: 15, pl: 0 },
+  capacity: null, countCoins: true, other: '',
+  items: [
+    item({ name: 'Besta leve *', type: 'Arma', weight: 2.5, value: 25, equipped: true, damage: '1d8 perfurante', props: 'Munição, recarga, duas mãos' }),
+    item({ name: 'Virotes *', type: 'Consumível', qty: 20, weight: 0.04, value: 1, coin: 'pp' }),
+    item({ name: 'Adaga *', type: 'Arma', weight: 0.5, value: 2, damage: '1d4 perfurante', props: 'Leve, acuidade, arremesso' }),
+    item({ name: 'Armadura de couro *', type: 'Armadura', weight: 5, value: 10, category: 'Leve', base: 11 }),
+    item({ name: 'Escudo *', type: 'Escudo', weight: 3, value: 10, bonus: 2 }),
+    item({ name: 'Livro de magias *', weight: 1.5, value: 50 }),
+    item({ name: 'Poção de cura *', type: 'Consumível', qty: 2, weight: 0.25, value: 50, desc: 'Exemplo de descrição de item.' }),
+    item({ name: 'Anel de exemplo *', needs: true, attuned: true, desc: 'Item mágico de exemplo que pede sintonização.' }),
+    item({ name: 'Mochila *', weight: 2.5, value: 2 })
+  ]
+});
+let data = seed(), open = new Set(), editing = null, filter = 'Tudo', query = '', closed = false;
+
+/* ---------- cálculos de exemplo (no app, ficam fora da interface) ---------- */
+const coinCount = () => Object.values(data.coins).reduce((a, b) => a + b, 0);
+const calcCapacity = () => STR * 7.5;
+const totalWeight = () => data.items.reduce((s, i) => s + i.qty * i.weight, 0) + (data.countCoins ? coinCount() / 100 : 0);
+function armorClass() {
+  const armor = data.items.find(i => i.equipped && i.type === 'Armadura'), shield = data.items.find(i => i.equipped && i.type === 'Escudo');
+  const rows = [];
+  if (!armor) rows.push(['Base sem armadura', 10], ['Destreza', sign(DEX)]);
+  else {
+    rows.push([armor.name, Number(armor.base)]);
+    if (armor.category === 'Leve') rows.push(['Destreza', sign(DEX)]);
+    if (armor.category === 'Média') rows.push(['Destreza (máx. +2)', sign(Math.min(DEX, 2))]);
+  }
+  if (shield) rows.push([shield.name, sign(Number(shield.bonus))]);
+  return { rows, total: rows.reduce((s, [, v]) => s + Number(String(v).replace('−', '-')), 0) };
+}
+const attunedCount = () => data.items.filter(i => i.attuned).length;
+const kv = rows => rows.map(([k, n]) => `<div class="kv"><span>${esc(k)}</span><b class="num">${n}</b></div>`).join('');
+
+/* ---------- desenho ---------- */
+const stepper = (attr, value, label, id) => `<span class="stepper"><button type="button" data-step="-1" ${attr} ${value <= 0 ? 'disabled' : ''} aria-label="Menos ${label}">−</button><input ${attr} data-num value="${value}" inputmode="numeric" ${id ? `id="${id}"` : `aria-label="${label}"`}><button type="button" data-step="1" ${attr} aria-label="Mais ${label}">+</button></span>`;
+
+function renderMoney() {
+  $('#money').innerHTML = COINS.map(([id, name]) => `<div class="coin"><label for="coin-${id}">${name} (${id})</label>${stepper(`data-coin="${id}"`, data.coins[id], name, 'coin-' + id)}</div>`).join('');
+}
+function renderLoad() {
+  const w = totalWeight(), cap = data.capacity ?? calcCapacity(), over = w > cap;
+  const [level, state] = over ? ['over', '⚠ Acima da capacidade'] : w >= cap * 0.8 ? ['near', '▲ Perto do limite'] : ['ok', '✓ Dentro da capacidade'];
+  $('#load').innerHTML = `<div class="row"><span>Carga <b class="num">${fmt(w)} / ${fmt(cap)} kg</b>${data.capacity !== null ? ` <small class="muted">✎ calc. ${fmt(calcCapacity())} kg</small>` : ''}</span>
+    <span class="${over ? 'over' : ''}">${state}</span><button type="button" class="gear" id="gear" aria-label="Ajustar a capacidade de carga">⚙</button></div>
+    <div class="bar load-${level}" aria-hidden="true"><i style="width:${Math.min(100, cap ? w / cap * 100 : 100)}%"></i></div>`;
+  const ac = armorClass();
+  $('#ac').innerHTML = `<div class="hp-big num">${ac.total}</div>${kv(ac.rows)}`;
+}
+
+function lineHtml(it) {
+  const i = data.items.indexOf(it), isOpen = open.has(it);
+  const equip = EQUIPABLE.includes(it.type)
+    ? `<button type="button" class="prep" data-equip="${i}" aria-pressed="${it.equipped}" aria-label="Equipado: ${esc(it.name)}" title="${it.equipped ? 'Equipado' : 'Não equipado'}">${it.equipped ? '✓' : ''}</button>` : '<span></span>';
+  const extra = it.type === 'Arma' ? [['Dano', it.damage], ['Propriedades', it.props]] : it.type === 'Armadura' ? [['Categoria', it.category], ['CA base', it.base]] : it.type === 'Escudo' ? [['Bônus de CA', sign(Number(it.bonus))]] : [];
+  const facts = [...extra, ['Peso por unidade', fmt(it.weight) + ' kg'], ['Valor por unidade', `${fmt(it.value)} ${it.coin}`], ['Regras', it.rules]];
+  const detail = it.type === 'Arma' ? it.damage : it.type === 'Armadura' ? `CA ${it.base}, ${it.category.toLowerCase()}` : it.type === 'Escudo' ? `CA ${sign(Number(it.bonus))}` : '';
+  return `<li><div class="line">${equip}<button type="button" class="line-main" data-open="${i}" aria-expanded="${isOpen}"><span class="nm">${esc(it.name)}${it.attuned ? '<span class="tag-s">sintonizado</span>' : ''}<small>${it.type}</small></span><span class="chev" aria-hidden="true">▾</span></button>
+      <span class="col-wide">${esc(detail)}</span>${stepper(`data-qty="${i}"`, it.qty, 'quantidade de ' + esc(it.name))}
+      <span class="num">${fmt(it.qty * it.weight)} kg</span><span class="num">${fmt(it.qty * it.value)} ${it.coin}</span><button type="button" data-edit="${i}" aria-label="Editar ${esc(it.name)}">✎</button></div>
+    ${isOpen ? `<div class="desc"><dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v) || '—'}</dd></div>`).join('')}</dl><p>${esc(it.desc) || '<span class="muted">Sem descrição.</span>'}</p></div>` : ''}</li>`;
+}
+
+const matches = it => it.name.toLowerCase().includes(query) && ({ 'Tudo': true, 'Equipados': it.equipped, 'Armas': it.type === 'Arma', 'Proteção': ['Armadura', 'Escudo'].includes(it.type), 'Consumíveis': it.type === 'Consumível' })[filter];
+
+function render() {
+  const keep = editing && $('#editor');
+  renderMoney(); renderLoad();
+  const list = data.items.filter(matches), draft = editing?.isNew, narrowed = query || filter !== 'Tudo';
+  const isClosed = closed && !narrowed && !draft;
+  $('#items').innerHTML = narrowed && !list.length ? `<div class="sec empty"><span>Nenhum item ${query ? `com “${esc(query)}”` : 'neste filtro'}.</span><button type="button" data-clear>Limpar busca e filtro</button></div>` :
+    `<section class="sec inv" style="position:relative"><span class="mark">3</span>
+      <div class="sec-head"><h3><button type="button" class="sec-toggle" id="collapse" aria-expanded="${!isClosed}"><span aria-hidden="true">${isClosed ? '▸' : '▾'}</span>Equipamento<span class="count">${data.items.length}</span></button></h3><button type="button" class="add" data-add aria-label="Adicionar item">+</button></div>
+      ${isClosed ? '' : `${list.length ? '<div class="colhead cap" aria-hidden="true"><span>Equip.</span><span>Nome</span><span class="col-wide">Detalhe</span><span>Qtd.</span><span>Peso</span><span>Valor</span><span></span></div>' : ''}
+      ${draft ? '<div class="slot"></div>' : ''}
+      <ul class="rows">${list.map(it => editing?.original === it ? '<li class="slot"></li>' : lineHtml(it)).join('')}</ul>
+      ${!data.items.length && !draft ? '<div class="empty"><span>A mochila está vazia. Armas, armaduras e tudo o que o personagem carrega aparecem aqui.</span><button type="button" data-add>Adicionar o primeiro item</button></div>' : ''}`}
+    </section>`;
+  const n = attunedCount();
+  $('#attune').innerHTML = `<section class="sec" style="position:relative"><span class="mark">4</span><div class="sec-head"><h3><span class="sec-toggle">Sintonização<span class="count ${n > ATTUNE_MAX ? 'over' : ''}">${n} / ${ATTUNE_MAX}${n > ATTUNE_MAX ? ' · acima do limite' : ''}</span></span></h3></div>
+    ${n ? data.items.filter(i => i.attuned).map(i => `<div class="attune"><span>${esc(i.name)}</span><button type="button" data-unattune="${data.items.indexOf(i)}" aria-label="Encerrar a sintonização de ${esc(i.name)}">Encerrar</button></div>`).join('') : '<div class="empty">Nenhum item sintonizado. Marque "Sintonizado" no editor do item.</div>'}</section>`;
+  if (editing) $('.slot')?.append(keep || buildEditor());
+  $('#filters').innerHTML = ['Tudo', 'Equipados', 'Armas', 'Proteção', 'Consumíveis'].map(f => `<button type="button" class="chipbtn" data-filter="${f}" aria-pressed="${filter === f}">${f}</button>`).join('');
+}
+
+/* equipar armadura ou escudo tira o que estava no mesmo lugar */
+function equip(it, on) {
+  it.equipped = on; let msg = '';
+  if (on && ['Armadura', 'Escudo'].includes(it.type)) data.items.filter(o => o !== it && o.type === it.type && o.equipped).forEach(o => { o.equipped = false; msg = `${o.name} foi desequipado para equipar ${it.name}.`; });
+  $('#msg').textContent = msg;
+}
+
+/* ---------- editor na própria linha ---------- */
+const opts = (list, sel) => list.map(o => `<option ${o === sel ? 'selected' : ''}>${o}</option>`).join('');
+const field = (label, name, value, extra = '') => `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}><span class="err" data-err="${name}"></span></label>`;
+const check = (label, name, on) => `<label class="check"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}> ${label}</label>`;
+const toNum = s => Number(String(s).trim().replace(',', '.'));
+function parseWeight(s) {
+  const m = String(s).trim().match(/^(\d+(?:[.,]\d+)?)\s*(kg|lb)?$/i);
+  return m ? toNum(m[1]) * (m[2]?.toLowerCase() === 'lb' ? 0.5 : 1) : null;
+}
+
+function buildEditor() {
+  const { item: it, isNew } = editing;
+  const f = document.createElement('form');
+  f.id = 'editor'; f.className = 'editor'; f.noValidate = true;
+  f.setAttribute('aria-label', isNew ? 'Novo item' : 'Editar ' + it.name);
+  f.innerHTML = `${isNew ? '<span class="draft">Rascunho: só entra na ficha ao salvar</span>' : ''}
+    <div class="fields">
+      ${field('Nome', 'name', it.name)}
+      <label>Tipo<select name="type">${opts(TYPES, it.type)}</select></label>
+      ${field('Quantidade', 'qty', it.qty, 'inputmode="numeric"')}
+      ${field('Peso por unidade', 'weight', fmt(it.weight) + ' kg', 'placeholder="2,5 kg ou 5 lb"')}
+      ${field('Valor por unidade', 'value', fmt(it.value).replace(/\./g, ''), 'inputmode="decimal"')}
+      <label>Moeda<select name="coin">${opts(COINS.map(c => c[0]), it.coin)}</select></label>
+      <label>Regras<select name="rules">${opts(['2024', '2014', 'Própria'], it.rules)}</select></label>
+    </div>
+    <fieldset data-for="Arma"><legend>Arma</legend><div class="fields">${field('Dano', 'damage', it.damage, 'placeholder="1d8 perfurante"')}${field('Propriedades', 'props', it.props)}</div><span class="muted">Para atacar com ela, cadastre o ataque na aba Combate.</span></fieldset>
+    <fieldset data-for="Armadura"><legend>Armadura</legend><div class="fields"><label>Categoria<select name="category">${opts(['Leve', 'Média', 'Pesada'], it.category)}</select></label>${field('CA base', 'base', it.base, 'inputmode="numeric"')}</div></fieldset>
+    <fieldset data-for="Escudo"><legend>Escudo</legend><div class="fields">${field('Bônus de CA', 'bonus', it.bonus, 'inputmode="numeric"')}</div></fieldset>
+    <div class="checks"><span data-equipable>${check('Equipado', 'equipped', it.equipped)}</span>${check('Requer sintonização', 'needs', it.needs)}<span data-needs>${check('Sintonizado', 'attuned', it.attuned)}</span></div>
+    <div class="soon">Imagem do item: disponível na fase 9.</div>
+    <label>Descrição<textarea name="desc" rows="3">${esc(it.desc)}</textarea></label>
+    <div class="err" id="e-guard" role="alert"></div>
+    <div class="foot">${isNew ? '' : '<span id="danger"><button type="button" id="remove">Remover</button></span>'}<span class="push"></span><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Salvar</button></div>`;
+
+  const refresh = () => {
+    const type = f.elements.namedItem('type').value;
+    $$('[data-for]', f).forEach(el => el.hidden = el.dataset.for !== type);
+    $('[data-equipable]', f).hidden = !EQUIPABLE.includes(type);
+    $('[data-needs]', f).hidden = !f.elements.namedItem('needs').checked;
+  };
+  f.oninput = () => { editing.dirty = true; $('#e-guard', f).textContent = ''; refresh(); };
+  f.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = {};
+    $$('[name]', f).forEach(el => v[el.name] = el.type === 'checkbox' ? el.checked : el.value);
+    $$('[aria-invalid]', f).forEach(el => el.removeAttribute('aria-invalid')); $$('[data-err]', f).forEach(el => el.textContent = '');
+    const weight = parseWeight(v.weight);
+    const errors = [
+      !v.name.trim() && ['name', 'Dê um nome para salvar.'],
+      !/^\d+$/.test(String(v.qty).trim()) && ['qty', 'Use um número inteiro, como 2.'],
+      weight === null && ['weight', 'Use um peso como 2,5 kg ou 5 lb.'],
+      !(toNum(v.value) >= 0) && ['value', 'Use um número, como 25.'],
+      v.type === 'Armadura' && !/^\d+$/.test(String(v.base).trim()) && ['base', 'Use um número inteiro, como 11.'],
+      v.type === 'Escudo' && !/^\d+$/.test(String(v.bonus).trim()) && ['bonus', 'Use um número inteiro, como 2.']
+    ].filter(Boolean);
+    if (errors.length) {
+      errors.forEach(([n, msg]) => { f.elements.namedItem(n).setAttribute('aria-invalid', 'true'); $(`[data-err="${n}"]`, f).textContent = msg; });
+      return f.elements.namedItem(errors[0][0]).focus();
+    }
+    Object.assign(v, { qty: Number(v.qty), weight, value: toNum(v.value), base: Number(v.base), bonus: Number(v.bonus) });
+    v.equipped = EQUIPABLE.includes(v.type) && v.equipped; v.attuned = v.needs && v.attuned;
+    const target = editing.original || {};
+    Object.assign(target, editing.item, v);
+    if (isNew) data.items.push(target);
+    editing = null; equip(target, target.equipped); render(); saved();
+    $(`[data-edit="${data.items.indexOf(target)}"]`)?.focus();
+  };
+  f.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'cancel') closeEditor();
+    if (b.id === 'remove') { $('#danger', f).innerHTML = `<span class="row"><span>Remover <b>${esc(editing.original.name)}</b>?</span><button type="button" class="primary" id="yes">Remover</button><button type="button" id="no">Manter</button></span>`; $('#yes', f).focus(); }
+    if (b.id === 'no') { $('#danger', f).innerHTML = '<button type="button" id="remove">Remover</button>'; $('#remove', f).focus(); }
+    if (b.id === 'yes') { data.items.splice(data.items.indexOf(editing.original), 1); editing = null; render(); saved(); $('[data-add]').focus(); }
+  };
+  queueMicrotask(refresh);
+  return f;
+}
+
+/* fecha o editor sem alteração; com alteração, avisa e não deixa seguir */
+function guard() {
+  if (!editing) return true;
+  if (editing.dirty) { $('#e-guard').textContent = 'Salve ou cancele este item antes de continuar.'; $('#editor [name=name]').focus(); return false; }
+  editing = null; $('#editor')?.replaceWith(); // o botão #remove sombreia form.remove()
+  return true;
+}
+function startEditor(original) {
+  if (!guard()) return;
+  editing = { item: original ? { ...original } : item({}), original, isNew: !original, dirty: false };
+  filter = 'Tudo'; query = ''; closed = false; $('#q').value = '';
+  render();
+  $('#editor [name=name]').focus();
+}
+function closeEditor() {
+  const { original } = editing;
+  editing = null; render();
+  (original ? $(`[data-edit="${data.items.indexOf(original)}"]`) : $('[data-add]'))?.focus();
+}
+
+/* ---------- ajuste da carga ---------- */
+function openModal() {
+  $('#adv-calc').innerHTML = kv([['Força', STR], ['Cada ponto carrega', '7,5 kg'], ['Capacidade calculada', fmt(calcCapacity()) + ' kg']]);
+  $('#cap-on').checked = data.capacity !== null; $('#cap-field').hidden = data.capacity === null;
+  $('#cap-val').value = fmt(data.capacity ?? calcCapacity()); $('#coins-on').checked = data.countCoins;
+  $('#adv-err').textContent = ''; $('#cap-val').removeAttribute('aria-invalid');
+  $('#adv').showModal();
+}
+$('#cap-on').onchange = e => { $('#cap-field').hidden = !e.target.checked; if (e.target.checked) $('#cap-val').focus(); };
+$('#adv-cancel').onclick = () => $('#adv').close();
+$('#adv-form').onsubmit = e => {
+  e.preventDefault();
+  let cap = null;
+  if ($('#cap-on').checked) {
+    cap = toNum($('#cap-val').value);
+    if (!(cap > 0)) { $('#cap-val').setAttribute('aria-invalid', 'true'); $('#adv-err').textContent = 'Use um número maior que zero, como 60.'; return $('#cap-val').focus(); }
+  }
+  data.capacity = cap; data.countCoins = $('#coins-on').checked;
+  $('#adv').close(); render(); saved(); $('#gear').focus();
+};
+$('#adv').addEventListener('close', () => $('#gear')?.focus());
+
+/* ---------- eventos da aba ---------- */
+let timer;
+function saved() { const s = $('#autosave'); s.textContent = '… Salvando'; clearTimeout(timer); timer = setTimeout(() => s.textContent = '✓ Salvo', 700); }
+const refocus = sel => $(sel)?.focus();
+$('#inventory').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.closest('#editor')) return;
+  const d = b.dataset;
+  if (d.open !== undefined) { const it = data.items[d.open]; open.has(it) ? open.delete(it) : open.add(it); render(); refocus(`[data-open="${d.open}"]`); }
+  else if (d.edit !== undefined) startEditor(data.items[d.edit]);
+  else if (d.add !== undefined) startEditor(null);
+  else if (d.equip !== undefined) { const it = data.items[d.equip]; equip(it, !it.equipped); render(); saved(); refocus(`[data-equip="${d.equip}"]`); }
+  else if (d.step) {
+    const sel = d.coin ? `[data-coin="${d.coin}"]` : `[data-qty="${d.qty}"]`;
+    if (d.coin) data.coins[d.coin] += Number(d.step); else data.items[d.qty].qty += Number(d.step);
+    render(); saved();
+    const again = $(`${sel}[data-step="${d.step}"]`); (again.disabled ? $(`${sel}[data-num]`) : again).focus();
+  }
+  else if (d.unattune !== undefined) { data.items[d.unattune].attuned = false; render(); saved(); ($('[data-unattune]') || $('[data-add]'))?.focus(); }
+  else if (b.id === 'gear') openModal();
+  else if (b.id === 'collapse') { if (editing && !guard()) return; closed = !closed; render(); refocus('#collapse'); }
+  else if (d.filter) { if (!guard()) return; filter = d.filter; render(); refocus(`[data-filter="${d.filter}"]`); }
+  else if (d.clear !== undefined) { query = ''; filter = 'Tudo'; $('#q').value = ''; render(); $('#q').focus(); }
+});
+/* número digitado: vale ao sair do campo ou com Enter; Esc volta ao anterior */
+$('#inventory').addEventListener('change', e => {
+  const el = e.target; if (el.dataset.num === undefined) return;
+  const raw = el.value.trim(), d = el.dataset;
+  if (!/^\d+$/.test(raw)) { el.setAttribute('aria-invalid', 'true'); $('#msg').textContent = 'Use um número inteiro, de 0 para cima.'; return; }
+  if (d.coin) data.coins[d.coin] = Number(raw); else data.items[d.qty].qty = Number(raw);
+  $('#msg').textContent = ''; saved();
+  const sel = d.coin ? `[data-coin="${d.coin}"]` : `[data-qty="${d.qty}"]`, had = document.activeElement === el;
+  render(); if (had) $(`${sel}[data-num]`).focus();
+});
+$('#inventory').addEventListener('keydown', e => {
+  const el = e.target; if (el.dataset?.num === undefined || e.key !== 'Escape') return;
+  e.preventDefault(); el.value = el.dataset.coin ? data.coins[el.dataset.coin] : data.items[el.dataset.qty].qty; el.removeAttribute('aria-invalid'); $('#msg').textContent = '';
+});
+$('#other').oninput = e => { data.other = e.target.value; saved(); };
+$('#q').oninput = e => {
+  const text = e.target.value;
+  if (!guard()) { e.target.value = ''; return; }
+  query = text.trim().toLowerCase(); render();
+};
+
+/* ---------- estados prontos para revisão ---------- */
+function demo(name) {
+  if ($('#adv').open) $('#adv').close();
+  data = seed(); open = new Set(); editing = null; filter = 'Tudo'; query = ''; closed = false; $('#q').value = ''; $('#other').value = ''; $('#msg').textContent = '';
+  if (name === 'empty') { data.items = []; data.coins = { pc: 0, pp: 0, pe: 0, po: 0, pl: 0 }; }
+  if (name === 'open') { open.add(data.items[0]); open.add(data.items[3]); }
+  if (name === 'near') data.items.push(item({ name: 'Saco de areia *', weight: 35 }));
+  if (name === 'over') data.items.push(item({ name: 'Baú de pedras *', weight: 80 }));
+  render();
+  if (name === 'edit') startEditor(data.items[3]);
+  if (name === 'new') startEditor(null);
+  if (name === 'remove') { startEditor(data.items[2]); $('#remove').click(); }
+  if (name === 'modal') $('#gear').click();
+}
+$$('[data-demo]').forEach(b => b.onclick = () => demo(b.dataset.demo));
+$('#notes-toggle').onclick = e => e.target.setAttribute('aria-pressed', !document.body.classList.toggle('no-notes'));
+render();
+</script>
+</body>
+</html>

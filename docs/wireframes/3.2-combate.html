@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe 3.2: aba Combate</title>
+<meta name="description" content="Wireframe da aba Combate: ataques, ações, editor na linha e ajuste avançado.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="wire.css">
+</head>
+<body>
+
+<div class="ctrl" role="region" aria-label="Controles do wireframe">
+  <strong>Wireframe 3.2</strong>
+  <fieldset><legend>Mostrar estado</legend>
+    <button type="button" data-demo="normal">Normal</button>
+    <button type="button" data-demo="open">Linha aberta</button>
+    <button type="button" data-demo="edit">Editando</button>
+    <button type="button" data-demo="new">Novo ataque</button>
+    <button type="button" data-demo="newact">Nova ação</button>
+    <button type="button" data-demo="remove">Removendo</button>
+    <button type="button" data-demo="empty">Ficha vazia</button>
+    <button type="button" data-demo="modal">Ajuste avançado</button>
+  </fieldset>
+  <fieldset><legend>Notas</legend>
+    <button type="button" id="notes-toggle" aria-pressed="true">Mostrar</button>
+  </fieldset>
+  <span>A aba funciona de verdade, sem salvar nada: recarregar volta ao começo.</span>
+</div>
+
+<header class="appbar">
+  <button type="button" disabled>← Personagens</button>
+  <span class="spacer"></span>
+  <button type="button" disabled>Duplicar</button>
+  <button type="button" disabled>Configurações da ficha</button>
+</header>
+
+<main>
+  <h1 class="sr">Ficha de Zumber, aba Combate</h1>
+  <div class="ph">Cabeçalho (identidade, pontos de vida, atributos, CA e deslocamento): ver o 3.1</div>
+
+  <div class="cols">
+    <div class="stack left"><div class="ph">Perícias e proficiências: ver o 3.1</div></div>
+
+    <div class="center">
+      <div class="tabs" role="tablist" aria-label="Seções da ficha">
+        <button type="button" role="tab" aria-selected="true" aria-controls="combat" id="tab-combat">Combate</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Magias</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Inventário</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Características</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Anotações</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" disabled>Sobre</button>
+      </div>
+      <div role="tabpanel" id="combat" aria-labelledby="tab-combat">
+        <div class="tools" style="position:relative">
+          <span class="mark">1</span>
+          <label for="q">Buscar</label>
+          <input id="q" type="search" placeholder="Nome em Combate">
+          <span id="filters" class="row"></span>
+        </div>
+        <h2 class="sr">Combate</h2>
+        <div class="tabpanel" id="sections"></div>
+      </div>
+    </div>
+
+    <div class="stack right">
+      <section class="panel">
+        <span class="mark">6</span>
+        <div class="panel-head"><h3>Recursos</h3><button type="button" disabled aria-label="Adicionar recurso">+</button></div>
+        <div id="resources"></div>
+      </section>
+      <div class="ph">Defesas, condições e sentidos: ver o 3.1</div>
+    </div>
+  </div>
+</main>
+
+<div class="autosave" role="status" id="autosave">✓ Salvo</div>
+
+<dialog id="adv" aria-labelledby="adv-title">
+  <h3 id="adv-title"></h3>
+  <div id="adv-calc"></div>
+  <label class="check"><input type="checkbox" id="adv-on"> Usar um valor meu</label>
+  <label id="adv-field" hidden>Meu valor<input id="adv-val" inputmode="numeric" aria-describedby="adv-err"></label>
+  <div class="err" id="adv-err" role="alert"></div>
+  <div class="foot"><button type="button" id="adv-cancel">Cancelar</button><button type="button" class="primary" id="adv-save">Aplicar</button></div>
+</dialog>
+
+<ol class="notes" aria-label="Notas do wireframe">
+  <li><b>Busca e filtro.</b> Filtram por nome dentro da aba. Sem resultado, a tela diz o que foi buscado e oferece limpar.</li>
+  <li><b>Seções.</b> O título recolhe; o "+" é um bloco separado. "+" abre um rascunho no topo da seção, que só entra na ficha ao salvar.</li>
+  <li><b>Ataques.</b> Cadastrados à mão, com acerto ou CD calculados. Magias com ataque entram aqui como ataque do tipo "Magia". Clicar na linha abre a descrição; o lápis edita no próprio lugar. Com o centro largo (tela de 1920 px), aparece a coluna de propriedades.</li>
+  <li><b>Editor.</b> Um por vez: com alteração não salva, abrir outro avisa em vez de descartar. Esc cancela. A engrenagem ao lado do total abre o ajuste avançado.</li>
+  <li><b>Ações.</b> Quatro seções por custo. As ações padrão ficam numa linha, que as configurações da ficha poderão esconder.</li>
+  <li><b>Recursos.</b> O uso limitado mora aqui; a ação só aponta para ele. Os marcadores da linha e da coluna direita são o mesmo contador.</li>
+  <li><b>Maestria de armas</b> (regras de 2024). Lista simples no fim; o Zumber não tem nenhuma.</li>
+  <li><b>Dados.</b> Itens com * são exemplos. Os três primeiros ataques vêm das amostras anteriores e não foram conferidos de novo no Roll20.</li>
+</ol>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sign = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const MODS = { 'Força': -1, 'Destreza': 2, 'Constituição': 4, 'Inteligência': 4, 'Sabedoria': 3, 'Carisma': 3 };
+const PB = 2;
+const KINDS = ['Corpo a corpo', 'À distância', 'Magia'];
+const DMG = ['perfurante', 'cortante', 'concussão', 'necrótico', 'fogo', 'frio', 'veneno', 'outro'];
+
+const SECTIONS = [
+  { id: 'atk', title: 'Ataques', filter: 'Ataques', one: 'ataque', empty: 'Nenhum ataque. Armas e magias que você usa para atacar aparecem aqui.', add: 'Adicionar o primeiro ataque' },
+  { id: 'act', title: 'Ações', filter: 'Ações', one: 'ação', empty: 'Nenhuma ação além das padrão. Habilidades e itens que gastam a sua ação aparecem aqui.', add: 'Adicionar a primeira ação' },
+  { id: 'bon', title: 'Ações bônus', filter: 'Bônus', one: 'ação bônus', empty: 'Nenhuma ação bônus. Habilidades que gastam a ação bônus aparecem aqui.', add: 'Adicionar a primeira ação bônus' },
+  { id: 'rea', title: 'Reações', filter: 'Reações', one: 'reação', empty: 'Nenhuma reação. O que você faz fora do seu turno aparece aqui.', add: 'Adicionar a primeira reação' },
+  { id: 'liv', title: 'Ações livres', filter: 'Livres', one: 'ação livre', empty: 'Nenhuma ação livre.', add: 'Adicionar a primeira ação livre' }
+];
+
+const atk = (o) => ({ section: 'atk', kind: KINDS[0], range: '', mode: 'hit', attr: 'Destreza', prof: true, bonus: 0, save: 'Sabedoria', dmg: [{ dice: '1d4', mod: true, extra: 0, type: 'perfurante' }], props: '', desc: '', manual: null, ...o });
+const act = (o) => ({ source: 'Outra', resource: '', desc: '', ...o });
+const seed = () => ({
+  items: [
+    atk({ name: 'Adaga', range: '1,5 m', props: 'Leve, acuidade, arremesso (6/18 m)', desc: 'Leve, acuidade, arremesso (6/18 m).' }),
+    atk({ name: 'Besta leve', kind: KINDS[1], range: '24/96 m', dmg: [{ dice: '1d8', mod: true, extra: 0, type: 'perfurante' }], props: 'Munição, recarga, duas mãos', desc: 'Munição, recarga, duas mãos.', manual: 5 }),
+    atk({ name: 'Toque Arrepiante', kind: KINDS[2], range: '36 m', attr: 'Inteligência', dmg: [{ dice: '1d8', mod: true, extra: 0, type: 'necrótico' }], props: 'Truque', desc: 'Exemplo de descrição: o que acontece quando o ataque acerta.' }),
+    atk({ name: 'Magia com salvaguarda *', kind: KINDS[2], range: '18 m', mode: 'save', attr: 'Inteligência', dmg: [{ dice: '1d8', mod: true, extra: 0, type: 'necrótico' }, { dice: '1d12', mod: true, extra: 0, type: 'necrótico' }], props: 'Truque', desc: 'Exemplo com CD em vez de acerto e duas linhas de dano.' }),
+    act({ section: 'act', name: 'Habilidade com usos *', source: 'Classe', resource: 'ex', desc: 'Exemplo de ação que gasta um recurso da coluna direita.' }),
+    act({ section: 'act', name: 'Beber poção de cura *', source: 'Item', desc: 'Exemplo de ação vinda de um item, escrita à mão.' }),
+    act({ section: 'rea', name: 'Ataque de oportunidade *', source: 'Outra', desc: 'Exemplo de reação.' })
+  ],
+  resources: [
+    { id: 'rec', name: 'Recuperação Arcana *', total: 1, left: 1, recover: 'descanso longo' },
+    { id: 'ex', name: 'Recurso de exemplo *', total: 3, left: 2, recover: 'descanso curto' }
+  ]
+});
+let data = seed(), open = new Set(), closed = new Set(), editing = null, filter = '', query = '';
+
+/* ---------- cálculos de exemplo (no app, ficam fora da interface) ---------- */
+const calcHit = a => a.mode === 'save' ? 8 + PB + MODS[a.attr] : MODS[a.attr] + (a.prof ? PB : 0) + Number(a.bonus || 0);
+const hitText = (a, v) => a.mode === 'save' ? 'CD ' + v : sign(v);
+const dmgText = (a, d) => { const n = (d.mod ? MODS[a.attr] : 0) + Number(d.extra || 0); return d.dice + (n ? (n < 0 ? '−' : '+') + Math.abs(n) : ''); };
+
+/* ---------- desenho ---------- */
+const pips = r => `<span class="pips" role="group" aria-label="${esc(r.name)}">${Array.from({ length: r.total }, (_, i) =>
+  `<button type="button" data-pip="${r.id}" data-i="${i}" aria-pressed="${i < r.left}" aria-label="${esc(r.name)}, uso ${i + 1} de ${r.total}: ${i < r.left ? 'disponível' : 'gasto'}"></button>`).join('')}</span> <span class="num muted">${r.left}/${r.total}</span>`;
+
+function lineHtml(it) {
+  const i = data.items.indexOf(it), isOpen = open.has(it);
+  let main, side = '';
+  if (it.section === 'atk') {
+    const calc = calcHit(it), manual = it.manual !== null;
+    main = `<span class="nm">${esc(it.name)}<small>${it.kind}</small></span><span class="num">${esc(it.range) || '—'}</span>
+      <span class="num hit">${hitText(it, manual ? it.manual : calc)}${it.mode === 'save' ? `<small>${it.save.slice(0, 3).toUpperCase()}</small>` : ''}${manual ? `<small class="ovr">✎ calc. ${hitText(it, calc)}</small>` : ''}</span>
+      <span class="num">${it.dmg.map((d, j) => `${j ? 'ou ' : ''}${esc(dmgText(it, d))}<small>${d.type}</small>`).join('')}</span>
+      <span class="props">${esc(it.props)}</span><span class="chev" aria-hidden="true">▾</span>`;
+  } else {
+    const r = data.resources.find(r => r.id === it.resource);
+    main = `<span class="nm">${esc(it.name)}<small>${r ? 'Usa ' + esc(r.name) + ' · volta no ' + r.recover : ''}</small></span><span class="chip">${it.source}</span><span class="chev" aria-hidden="true">▾</span>`;
+    if (r) side = pips(r);
+  }
+  return `<li><div class="line"><button type="button" class="line-main" data-open="${i}" aria-expanded="${isOpen}">${main}</button>${side}<button type="button" data-edit="${i}" aria-label="Editar ${esc(it.name)}">✎</button></div>
+    ${isOpen ? `<div class="desc"><p>${esc(it.desc) || '<span class="muted">Sem descrição.</span>'}</p></div>` : ''}</li>`;
+}
+
+function render() {
+  const keep = editing && $('#editor');
+  const shown = SECTIONS.filter(s => !filter || s.filter === filter);
+  let total = 0;
+  $('#sections').innerHTML = shown.map(s => {
+    const all = data.items.filter(it => it.section === s.id);
+    const list = all.filter(it => it.name.toLowerCase().includes(query));
+    const isDraft = editing && editing.isNew && editing.item.section === s.id;
+    if (query && !list.length && !isDraft) return '';
+    total += list.length + (isDraft ? 1 : 0);
+    const isClosed = closed.has(s.id) && !query && !isDraft;
+    const rows = list.map(it => editing && editing.original === it ? '<li class="slot"></li>' : lineHtml(it)).join('');
+    return `<section class="sec ${s.id === 'atk' ? 'atk' : 'act'}" data-sec="${s.id}" style="position:relative">
+      ${s.id === 'atk' ? '<span class="mark">3</span>' : s.id === 'act' ? '<span class="mark">5</span>' : ''}
+      <div class="sec-head"><h3><button type="button" class="sec-toggle" data-collapse="${s.id}" aria-expanded="${!isClosed}"><span aria-hidden="true">${isClosed ? '▸' : '▾'}</span>${s.title}<span class="count">${all.length}</span></button></h3>
+        <button type="button" class="add" data-add="${s.id}" aria-label="Adicionar ${s.one}">+</button></div>
+      ${isClosed ? '' : `
+        ${s.id === 'act' && !query ? '<div class="std"><span class="cap">Padrão *</span>' + ['Atacar', 'Disparada', 'Desengajar', 'Esquivar', 'Ajudar', 'Esconder', 'Preparar', 'Procurar'].map(n => `<span class="chip">${n}</span>`).join('') + '</div>' : ''}
+        ${s.id === 'atk' && list.length ? '<div class="colhead cap" aria-hidden="true"><span>Nome</span><span>Alcance</span><span>Acerto/CD</span><span>Dano</span><span class="props">Propriedades</span><span></span></div>' : ''}
+        ${isDraft ? '<div class="slot"></div>' : ''}
+        <ul class="rows">${rows}</ul>
+        ${!all.length && !isDraft ? `<div class="empty"><span>${s.empty}</span><button type="button" data-add="${s.id}">${s.add}</button></div>` : ''}`}
+    </section>`;
+  }).join('');
+
+  if (!query && (!filter || filter === 'Ataques')) $('#sections').insertAdjacentHTML('beforeend',
+    '<section class="sec" style="position:relative"><span class="mark">7</span><div class="sec-head"><h3><span class="sec-toggle">Maestria de armas<span class="count">0</span></span></h3><button type="button" class="add" disabled aria-label="Adicionar maestria">+</button></div><div class="empty">Nenhuma maestria. Ela existe em algumas classes das regras de 2024.</div></section>');
+  if (query && !total) $('#sections').innerHTML = `<div class="sec empty"><span>Nada em Combate com “${esc(query)}”.</span><button type="button" data-clear>Limpar busca</button></div>`;
+
+  if (editing) {
+    const slot = $('.slot');
+    if (slot) slot.append(keep || buildEditor());
+  }
+  $('#filters').innerHTML = ['Tudo', ...SECTIONS.map(s => s.filter)].map(f =>
+    `<button type="button" class="chipbtn" data-filter="${f}" aria-pressed="${(filter || 'Tudo') === f}">${f}</button>`).join('');
+  $('#resources').innerHTML = data.resources.map(r => `<div class="res-row"><span>${esc(r.name)}</span><span>${pips(r)}</span></div>`).join('');
+}
+
+/* ---------- editor na própria linha ---------- */
+const opts = (list, sel) => list.map(o => `<option ${o === sel ? 'selected' : ''}>${o}</option>`).join('');
+const dmgLine = (d, j) => `<div class="dmg-line">
+  <label>Dados<input data-d="dice" value="${esc(d.dice)}"></label>
+  <label class="check"><input type="checkbox" data-d="mod" ${d.mod ? 'checked' : ''}> Soma o atributo</label>
+  <label>Bônus extra<input data-d="extra" inputmode="numeric" value="${d.extra}"></label>
+  <label>Tipo<select data-d="type">${opts(DMG, d.type)}</select></label>
+  <button type="button" data-deldmg="${j}" aria-label="Remover a linha de dano ${j + 1}" ${j === 0 ? 'disabled' : ''}>×</button></div>`;
+
+function buildEditor() {
+  const { item: it, isNew } = editing, isAtk = it.section === 'atk';
+  const f = document.createElement('form');
+  f.id = 'editor'; f.className = 'editor'; f.noValidate = true; f.style.position = 'relative';
+  f.setAttribute('aria-label', isNew ? 'Novo item' : 'Editar ' + it.name);
+  const head = `<span class="mark">4</span>${isNew ? '<span class="draft">Rascunho: só entra na ficha ao salvar</span>' : ''}`;
+  const body = isAtk ? `
+    <div class="fields">
+      <label>Nome<input name="name" value="${esc(it.name)}" aria-describedby="e-name"><span class="err" id="e-name"></span></label>
+      <label>Tipo<select name="kind">${opts(KINDS, it.kind)}</select></label>
+      <label>Alcance<input name="range" value="${esc(it.range)}" placeholder="18 m, 60 ft ou 4 qd"></label>
+    </div>
+    <fieldset><legend>Para acertar</legend>
+      <div class="fields">
+        <label>Resolve com<select name="mode"><option value="hit" ${it.mode === 'hit' ? 'selected' : ''}>Jogada de ataque</option><option value="save" ${it.mode === 'save' ? 'selected' : ''}>Salvaguarda do alvo</option></select></label>
+        <label>Atributo<select name="attr">${opts(Object.keys(MODS), it.attr)}</select></label>
+        <label data-when="save">Salvaguarda<select name="save">${opts(Object.keys(MODS), it.save)}</select></label>
+        <label data-when="hit" class="check"><input type="checkbox" name="prof" ${it.prof ? 'checked' : ''}> Proficiente</label>
+        <label data-when="hit">Bônus extra<input name="bonus" inputmode="numeric" value="${it.bonus}"></label>
+        <div class="total"><span id="total-label"></span><b class="num" id="total"></b><button type="button" id="open-adv" aria-label="Ajuste avançado do valor">⚙</button></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Dano</legend><div id="dmg-lines">${it.dmg.map(dmgLine).join('')}</div><div><button type="button" id="add-dmg">+ Outra linha de dano</button></div></fieldset>
+    <label>Propriedades<input name="props" value="${esc(it.props)}"></label>
+    <label>Descrição<textarea name="desc" rows="3">${esc(it.desc)}</textarea></label>` : `
+    <div class="fields">
+      <label>Nome<input name="name" value="${esc(it.name)}" aria-describedby="e-name"><span class="err" id="e-name"></span></label>
+      <label>Custo<select name="section">${SECTIONS.slice(1).map(s => `<option value="${s.id}" ${s.id === it.section ? 'selected' : ''}>${s.title}</option>`).join('')}</select></label>
+      <label>Origem<select name="source">${opts(['Classe', 'Espécie', 'Talento', 'Item', 'Outra'], it.source)}</select></label>
+      <label>Gasta recurso<select name="resource"><option value="">Nenhum</option>${data.resources.map(r => `<option value="${r.id}" ${r.id === it.resource ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+    </div>
+    <label>Descrição<textarea name="desc" rows="3">${esc(it.desc)}</textarea></label>`;
+  f.innerHTML = head + body + `<div class="err" id="e-guard" role="alert"></div>
+    <div class="foot">${isNew ? '' : '<span id="danger"><button type="button" id="remove">Remover</button></span>'}<span class="push"></span><button type="button" id="cancel">Cancelar</button><button type="submit" class="primary">Salvar</button></div>`;
+
+  const read = () => {
+    const out = {};
+    $$('[name]', f).forEach(el => out[el.name] = el.type === 'checkbox' ? el.checked : el.value);
+    if (isAtk) out.dmg = $$('.dmg-line', f).map(l => Object.fromEntries($$('[data-d]', l).map(el => [el.dataset.d, el.type === 'checkbox' ? el.checked : el.value])));
+    return out;
+  };
+  const refresh = () => {
+    if (!isAtk) return;
+    const v = { ...it, ...read() };
+    $$('[data-when]', f).forEach(el => el.hidden = el.dataset.when !== v.mode);
+    const manual = it.manual, calc = calcHit(v);
+    $('#total-label', f).textContent = manual !== null ? `Meu valor (calc. ${hitText(v, calc)})` : v.mode === 'save' ? 'CD calculada' : 'Acerto calculado';
+    $('#total', f).textContent = hitText(v, manual !== null ? manual : calc);
+  };
+  f.oninput = () => { editing.dirty = true; $('#e-guard', f).textContent = ''; refresh(); };
+  f.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); closeEditor(true); } };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = read();
+    if (!v.name.trim()) { const n = f.elements.name; n.setAttribute('aria-invalid', 'true'); $('#e-name', f).textContent = 'Dê um nome para salvar.'; return n.focus(); }
+    const target = editing.original || {};
+    Object.assign(target, editing.item, v);
+    if (isNew) data.items.push(target);
+    editing = null; render(); saved();
+    $(`[data-edit="${data.items.indexOf(target)}"]`)?.focus();
+  };
+  f.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'cancel') closeEditor(true);
+    if (b.id === 'add-dmg') { $('#dmg-lines', f).insertAdjacentHTML('beforeend', dmgLine({ dice: '', mod: false, extra: 0, type: 'outro' }, $$('.dmg-line', f).length)); editing.dirty = true; $$('.dmg-line input', f).at(-3).focus(); }
+    if (b.dataset.deldmg) { b.closest('.dmg-line').remove(); editing.dirty = true; $('#add-dmg', f).focus(); }
+    if (b.id === 'open-adv') openModal(b, { ...it, ...read() }, refresh);
+    if (b.id === 'remove') { $('#danger', f).innerHTML = `<span class="row"><span>Remover <b>${esc(editing.original.name)}</b>?</span><button type="button" class="primary" id="yes">Remover</button><button type="button" id="no">Manter</button></span>`; $('#yes', f).focus(); }
+    if (b.id === 'no') { $('#danger', f).innerHTML = '<button type="button" id="remove">Remover</button>'; $('#remove', f).focus(); }
+    if (b.id === 'yes') { const sec = editing.original.section; data.items.splice(data.items.indexOf(editing.original), 1); editing = null; render(); saved(); $(`[data-add="${sec}"]`).focus(); }
+  };
+  editing.refresh = refresh;
+  queueMicrotask(refresh);
+  return f;
+}
+
+function startEditor(original, section) {
+  if (editing) {
+    if (editing.dirty) { $('#e-guard').textContent = 'Salve ou cancele este item antes de abrir outro.'; $('#editor [name=name]').focus(); return false; }
+    editing = null;
+  }
+  const item = original ? structuredClone(original) : section === 'atk' ? atk({ name: '', dmg: [{ dice: '', mod: true, extra: 0, type: 'perfurante' }] }) : act({ section, name: '' });
+  editing = { item, original, isNew: !original, dirty: false };
+  filter = ''; query = ''; $('#q').value = ''; closed.delete(item.section);
+  $('#editor')?.replaceWith(); // o botão #remove sombreia form.remove()
+  render();
+  $('#editor [name=name]').focus();
+  return true;
+}
+function closeEditor(focus) {
+  const { original, item } = editing;
+  editing = null; render();
+  if (focus) (original ? $(`[data-edit="${data.items.indexOf(original)}"]`) : $(`[data-add="${item.section}"]`))?.focus();
+}
+
+/* ---------- ajuste avançado ---------- */
+let modalCtx;
+function openModal(opener, v, done) {
+  const calc = calcHit(v), manual = editing.item.manual;
+  modalCtx = { opener, done, v };
+  $('#adv-title').textContent = (v.mode === 'save' ? 'CD' : 'Acerto') + (v.name ? ' de ' + v.name : '');
+  const rows = v.mode === 'save'
+    ? [['Base', '8'], ['Bônus de proficiência', sign(PB)], ['Modificador de ' + v.attr, sign(MODS[v.attr])]]
+    : [['Modificador de ' + v.attr, sign(MODS[v.attr])], ['Bônus de proficiência', v.prof ? sign(PB) : '+0'], ['Bônus extra', sign(Number(v.bonus || 0))]];
+  $('#adv-calc').innerHTML = [...rows, ['Calculado', hitText(v, calc)]].map(([k, n]) => `<div class="kv"><span>${esc(k)}</span><b class="num">${n}</b></div>`).join('');
+  $('#adv-on').checked = manual !== null; $('#adv-field').hidden = manual === null;
+  $('#adv-val').value = manual ?? calc; $('#adv-err').textContent = ''; $('#adv-val').removeAttribute('aria-invalid');
+  $('#adv').showModal();
+}
+$('#adv-on').onchange = e => { $('#adv-field').hidden = !e.target.checked; if (e.target.checked) $('#adv-val').focus(); };
+$('#adv-cancel').onclick = () => $('#adv').close();
+$('#adv-save').onclick = () => {
+  let value = null;
+  if ($('#adv-on').checked) {
+    const raw = $('#adv-val').value.trim().replace('−', '-');
+    if (!/^[+-]?\d+$/.test(raw)) { $('#adv-val').setAttribute('aria-invalid', 'true'); $('#adv-err').textContent = 'Use um número inteiro, como 7 ou -1.'; return $('#adv-val').focus(); }
+    value = Number(raw);
+  }
+  editing.item.manual = value; editing.dirty = true; modalCtx.done(); $('#adv').close();
+};
+$('#adv').addEventListener('close', () => modalCtx.opener.focus());
+
+/* ---------- eventos da aba ---------- */
+let timer;
+function saved() { const s = $('#autosave'); s.textContent = '… Salvando'; clearTimeout(timer); timer = setTimeout(() => s.textContent = '✓ Salvo', 700); }
+$('#combat').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.closest('#editor')) return;
+  const d = b.dataset;
+  const refocus = sel => $(sel)?.focus();
+  if (d.open !== undefined) { const it = data.items[d.open]; open.has(it) ? open.delete(it) : open.add(it); render(); refocus(`[data-open="${d.open}"]`); }
+  else if (d.edit !== undefined) startEditor(data.items[d.edit]);
+  else if (d.add) startEditor(null, d.add);
+  else if (d.collapse) {
+    if (editing && (editing.original ?? editing.item).section === d.collapse) {
+      if (editing.dirty) { $('#e-guard').textContent = 'Salve ou cancele este item antes de recolher a seção.'; return $('#editor [name=name]').focus(); }
+      editing = null;
+    }
+    closed.has(d.collapse) ? closed.delete(d.collapse) : closed.add(d.collapse); render(); refocus(`[data-collapse="${d.collapse}"]`);
+  }
+  else if (d.filter) { if (editing?.dirty) return startEditor(null, 'atk'); editing = null; filter = d.filter === 'Tudo' ? '' : d.filter; render(); refocus(`[data-filter="${d.filter}"]`); }
+  else if (d.clear !== undefined) { query = ''; $('#q').value = ''; render(); $('#q').focus(); }
+});
+/* cada clique gasta ou recupera um uso só */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pip]'); if (!b) return;
+  const r = data.resources.find(r => r.id === b.dataset.pip), inRight = !!b.closest('#resources');
+  r.left += b.getAttribute('aria-pressed') === 'true' ? -1 : 1; render(); saved();
+  $(`${inRight ? '#resources' : '#sections'} [data-pip="${r.id}"][data-i="${b.dataset.i}"]`)?.focus();
+});
+$('#q').oninput = e => {
+  if (editing?.dirty) { e.target.value = ''; $('#e-guard').textContent = 'Salve ou cancele este item antes de buscar.'; return; }
+  editing = null; query = e.target.value.trim().toLowerCase(); render();
+};
+
+/* ---------- estados prontos para revisão ---------- */
+function demo(name) {
+  if ($('#adv').open) $('#adv').close();
+  data = seed(); open = new Set(); closed = new Set(); editing = null; filter = ''; query = ''; $('#q').value = '';
+  if (name === 'empty') { data.items = []; data.resources = []; }
+  if (name === 'open') { open.add(data.items[0]); open.add(data.items[4]); }
+  render();
+  if (name === 'edit') startEditor(data.items[0]);
+  if (name === 'new') startEditor(null, 'atk');
+  if (name === 'newact') startEditor(null, 'bon');
+  if (name === 'remove') { startEditor(data.items[0]); $('#remove').click(); }
+  if (name === 'modal') { startEditor(data.items[1]); $('#open-adv').click(); }
+}
+$$('[data-demo]').forEach(b => b.onclick = () => demo(b.dataset.demo));
+$('#notes-toggle').onclick = e => e.target.setAttribute('aria-pressed', !document.body.classList.toggle('no-notes'));
+render();
+</script>
+</body>
+</html>
