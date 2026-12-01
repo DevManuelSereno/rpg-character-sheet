@@ -2,6 +2,9 @@
 local/
 
 node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
 
 .env*
 .claude/settings.local.json

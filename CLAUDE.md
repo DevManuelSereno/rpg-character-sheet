@@ -24,11 +24,12 @@ Toda tela nova segue ele. Mudar o design é mudar o `DESIGN.md` primeiro, com ok
 
 Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Lucide · Zod ·
 Supabase (Postgres + Auth + Storage, via `@supabase/supabase-js` e `@supabase/ssr`) · Vercel.
-Versões fixadas (2026-12-01): Node 24 · pnpm 10.30.0 · TypeScript 6.0.3 · Zod 4.6.7 · Vitest 5.1.0.
-Next.js, React, Tailwind e Supabase entram com versão exata a partir da fase 5. TypeScript 7 só quando o
+Versões fixadas (2026-12-01): Node 24 · pnpm 10.30.0 · TypeScript 6.0.3 · Zod 4.6.7 · Vitest 5.1.0 ·
+Next.js e `eslint-config-next` 16.4.6 · React 19.3.1 · Tailwind 4.3.5 · Lucide 1.74.0 · ESLint 9.39.5 (os plugins do
+Next ainda não aceitam o 10). O Supabase entra com versão exata na fase 6. TypeScript 7 só quando o
 typescript-eslint (usado pelo `eslint-config-next`) der suporte.
 
-Comandos: `pnpm test` · `pnpm typecheck`.
+Comandos: `pnpm dev` · `pnpm build` · `pnpm test` · `pnpm typecheck` · `pnpm lint`.
 
 ## Regras do projeto
 
