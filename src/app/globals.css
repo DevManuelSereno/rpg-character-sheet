@@ -110,6 +110,20 @@
   --default-font-family: var(--font-plex), 'Arial Narrow', sans-serif;
 }
 
+/* abaixo disto (janela dividida) a coluna direita desce para baixo da esquerda */
+@theme {
+  --breakpoint-wide: 1180px;
+}
+
+/* o octógono do DESIGN.md: corte fixo nos medalhões, para não esticar em tela larga; proporcional no que é pequeno */
+@utility clip-octagon {
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+
+@utility clip-octagon-sm {
+  clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --transition-duration-fast: 0ms;

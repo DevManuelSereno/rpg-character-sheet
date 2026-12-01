@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import type { Item } from '../schema/inventory'
 import type { CharacterSheet } from '../schema/sheet'
-import { armorClass, hitPointStatus, walkSpeed } from './defense'
+import { armorClass, hitPointBar, hitPointStatus, walkSpeed } from './defense'
 
 const base = {
   quantity: 1, weightKg: 0, value: { amount: 0, coin: 'gp' as const }, equipped: true,
@@ -79,6 +79,18 @@ describe('deslocamento', () => {
     const sheet = zumber()
     sheet.combat.speed.bonus = -30
     expect(walkSpeed(sheet)).toBe(0)
+  })
+})
+
+describe('barra dos pontos de vida', () => {
+  test.each([
+    ['cheia', 24, 24, 0, 1, 0],
+    ['pela metade, com temporários na ponta', 12, 24, 6, 0.5, 0.25],
+    ['encolhe quando atual e temporários passam do máximo', 24, 24, 8, 0.75, 0.25],
+    ['vazia com o personagem caído', 0, 24, 0, 0, 0],
+    ['vazia sem PV definido', 5, 0, 3, 0, 0],
+  ])('%s', (_, current, max, temp, filled, extra) => {
+    expect(hitPointBar({ current, max, temp })).toEqual({ current: filled, temp: extra })
   })
 })
 

@@ -35,6 +35,13 @@ export function armorClass(sheet: CharacterSheet): Derived {
 export const walkSpeed = (sheet: CharacterSheet): number =>
   Math.max(0, sheet.combat.speed.walk + sheet.combat.speed.bonus)
 
+/** frações da barra: atual e, na ponta, os temporários; juntos podem encolher a escala */
+export function hitPointBar({ current, max, temp }: HitPoints): { current: number; temp: number } {
+  if (max === 0) return { current: 0, temp: 0 }
+  const scale = Math.max(max, current + temp)
+  return { current: current / scale, temp: temp / scale }
+}
+
 export type HitPointStatus = 'unset' | 'healthy' | 'wounded' | 'critical' | 'down'
 
 export function hitPointStatus({ current, max }: HitPoints): HitPointStatus {
