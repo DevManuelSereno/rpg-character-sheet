@@ -6,11 +6,24 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 /** estado vazio de uma lista central: diz o que vai aparecer ali e chama para agir */
-export function EmptyList({ children, action, onAction }: { children: ReactNode; action: string; onAction: () => void }) {
+export function EmptyList({
+  children,
+  action,
+  actionId,
+  onAction,
+}: {
+  children: ReactNode
+  action: string
+  /** para o foco poder voltar ao botão */
+  actionId?: string
+  onAction: () => void
+}) {
   return (
     <div className="flex flex-col items-start gap-2 p-4">
       <p className="text-data text-text-muted">{children}</p>
-      <Button onClick={onAction}>{action}</Button>
+      <Button id={actionId} onClick={onAction}>
+        {action}
+      </Button>
     </div>
   )
 }

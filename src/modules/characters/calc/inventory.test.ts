@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import type { Item } from '../schema/inventory'
 import type { CharacterSheet } from '../schema/sheet'
-import { attunement, carryingCapacity, loadStatus, setEquipped, totalWeightKg } from './inventory'
+import { attunement, carryingCapacity, displacedBy, itemTotals, loadStatus, matchesFilter, setEquipped, totalWeightKg } from './inventory'
 
 const base = {
-  quantity: 1, weightKg: 0, value: { amount: 0, coin: 'gp' as const }, equipped: false,
+  quantity: 1, weightKg: 0, value: { amount: 0, coin: 'gp' as Item['value']['coin'] }, equipped: false,
   requiresAttunement: false, attuned: false, description: '', meta: { rules: '2024' as const, origin: null },
 }
 const gear = (id: string, change: Partial<typeof base> = {}): Item => ({ ...base, ...change, id, name: id, type: 'gear' })
@@ -115,5 +115,55 @@ describe('sintonização', () => {
   test('o limite é 3, e passar dele só avisa', () => {
     expect(attunement(attuned(3))).toEqual({ count: 3, max: 3, over: false })
     expect(attunement(attuned(4))).toEqual({ count: 4, max: 3, over: true })
+  })
+})
+
+describe('totais da linha', () => {
+  test('multiplica peso e valor pela quantidade', () => {
+    const item = gear('a', { quantity: 20, weightKg: 0.04, value: { amount: 0.5, coin: 'sp' } })
+    expect(itemTotals(item)).toEqual({ weightKg: 0.8, value: { amount: 10, coin: 'sp' } })
+  })
+
+  test('não deixa sobra de ponto flutuante', () => {
+    expect(itemTotals(gear('a', { quantity: 3, weightKg: 0.1, value: { amount: 0.1, coin: 'gp' } }))).toEqual({
+      weightKg: 0.3,
+      value: { amount: 0.3, coin: 'gp' },
+    })
+  })
+
+  test('quantidade zero não pesa nem vale', () => {
+    expect(itemTotals(gear('a', { quantity: 0, weightKg: 5, value: { amount: 9, coin: 'gp' } }))).toEqual({
+      weightKg: 0,
+      value: { amount: 0, coin: 'gp' },
+    })
+  })
+})
+
+describe('filtro da lista', () => {
+  const items = [weapon('adaga', true), armor('couro', false), shield('escudo', true), gear('corda')]
+  const ids = (filter: Parameters<typeof matchesFilter>[1]) => items.filter((item) => matchesFilter(item, filter)).map((item) => item.id)
+
+  test.each([
+    ['all', ['adaga', 'couro', 'escudo', 'corda']],
+    ['equipped', ['adaga', 'escudo']],
+    ['weapon', ['adaga']],
+    ['protection', ['couro', 'escudo']],
+    ['consumable', []],
+  ] as const)('%s', (filter, expected) => {
+    expect(ids(filter)).toEqual(expected)
+  })
+})
+
+describe('quem sai ao equipar', () => {
+  test('equipar uma armadura tira a equipada, e só ela', () => {
+    const items = [armor('couro', true), shield('escudo', true), armor('malha', false)]
+    expect(displacedBy(items, 'malha').map((item) => item.id)).toEqual(['couro'])
+  })
+
+  test('sem ninguém no lugar, arma, item já equipado ou id inexistente não tiram nada', () => {
+    const items = [armor('couro', true), weapon('adaga', false), weapon('besta', true)]
+    expect(displacedBy(items, 'adaga')).toEqual([])
+    expect(displacedBy(items, 'couro')).toEqual([])
+    expect(displacedBy(items, 'nao-existe')).toEqual([])
   })
 })

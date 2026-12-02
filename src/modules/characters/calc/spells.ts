@@ -1,5 +1,5 @@
 import type { CharacterSheet } from '../schema/sheet'
-import type { Spell } from '../schema/spells'
+import { SLOT_LEVELS, type Spell } from '../schema/spells'
 import { modifierOf, proficiencyBonus } from './abilities'
 import { derive, type Derived } from './derived'
 
@@ -35,4 +35,19 @@ export function spellcasting(sheet: CharacterSheet, classId: string): Spellcasti
     max: casting.maxPrepared,
     over: casting.maxPrepared !== null && prepared > casting.maxPrepared,
   }
+}
+
+export type SpellFilter = 'all' | 'prepared' | 'concentration' | 'ritual'
+
+export function matchesSpellFilter(spell: Spell, filter: SpellFilter): boolean {
+  if (filter === 'prepared') return isSpellReady(spell)
+  return filter === 'all' || spell[filter]
+}
+
+/** os círculos da lista: um aparece se tiver magia ou espaço */
+export function visibleLevels(sheet: CharacterSheet): number[] {
+  const { spells, slots } = sheet.spellcasting
+  return Array.from({ length: 10 }, (_, level) => level).filter(
+    (level) => spells.some((spell) => spell.level === level) || (level > 0 && slots[SLOT_LEVELS[level - 1]!].total > 0),
+  )
 }

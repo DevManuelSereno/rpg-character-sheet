@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CountSchema, IdSchema, MeasureSchema, MetaSchema, NameSchema } from './common'
 
 export const CoinSchema = z.enum(['cp', 'sp', 'ep', 'gp', 'pp'])
+export type Coin = z.infer<typeof CoinSchema>
 
 const itemBase = {
   id: IdSchema,

@@ -90,6 +90,15 @@ Ficha digital de D&D 5e (2014 + 2024) para uso pessoal, substituindo o PDF edit�
 
 ## Próximos passos (volátil)
 
+000. **Fase 8 feita em 2026-12-01/02** (`docs/plano-fase-8.md`, 707 testes, build ok): as cinco abas que faltavam (Inventário,
+   Magias, Características, Anotações, Sobre) leem e gravam no `sheet_data`, sem migration. Revisada por dois `reviewer` Opus,
+   achados corrigidos. **Falta o Manuel conferir cada aba no navegador logado**; o Manuel confirmou só o aviso de preparadas
+   (precisa pôr o limite na engrenagem, que começa vazio). **A fase 9 só começa a pedido dele.** Armadilhas novas: as abas ficam
+   todas montadas, então cada aba usa prefixo próprio de chave de editor (`item:`, `spell:`, `slots:`, `pact:`, `trait:`,
+   `note:`, `category:`, `about:`) e de `id` de elemento (Características usa `edit-trait-*`, o Combate `edit-feature-*`);
+   texto livre que grava a cada tecla usa `components/sheet/free-text.tsx` (ressincroniza com a ficha adotada de outra aba);
+   `useFocusTarget` aceita um `fallback` para quando a seção some.
+
 00. **Fase 7 planejada e aprovada em 2026-12-01** (`docs/plano-fase-7.md`): revisão inteira no banco, colunas de resumo
    para a lista, importação manual do `localStorage`, sessão com porta `SheetStore`. **7.1 feita:** migration `characters` aplicada no projeto
    (`db push --remote`) e `supabase/tests/characters-rls.sql` passou (`pnpm supabase db query --remote -f ...`):

@@ -7,18 +7,21 @@ type Props = {
   /** as colunas da linha; a seta é acrescentada no fim */
   columns: string
   children: ReactNode
+  /** controle antes do alvo de expandir, fora dele (o marcador de equipado) */
+  lead?: ReactNode
   /** controles ao lado, fora do alvo de expandir */
   side?: ReactNode
   edit: { id: string; label: string; onClick: () => void }
   description: ReactNode
 }
 
-export function ListRow({ expanded, onToggle, columns, children, side, edit, description }: Props) {
+export function ListRow({ expanded, onToggle, columns, children, lead, side, edit, description }: Props) {
   const descriptionId = useId()
 
   return (
     <li className="border-b border-border-soft last:border-b-0">
       <div className="flex items-center gap-2 pr-2 hover:bg-row-hover">
+        {lead && <span className="pl-4">{lead}</span>}
         <button
           type="button"
           aria-expanded={expanded}

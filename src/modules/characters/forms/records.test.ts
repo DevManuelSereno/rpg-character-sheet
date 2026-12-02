@@ -25,6 +25,16 @@ describe('formulário de habilidade', () => {
     expect(parseFeatureForm(featureToForm(orphan), orphan)).toEqual({ ok: true, value: orphan })
   })
 
+  test('lê o detalhe da origem e a edição das regras', () => {
+    const form = { ...featureToForm(feature()), sourceDetail: 'Mago 3', rules: '2014' as const }
+
+    expect(parseFeatureForm(form, feature())).toMatchObject({
+      ok: true,
+      value: { sourceDetail: 'Mago 3', meta: { rules: '2014', origin: feature().meta.origin } },
+    })
+    expect(parseFeatureForm(form, feature())).not.toHaveProperty('value.rules')
+  })
+
   test('exige o nome', () => {
     const form = { ...featureToForm(feature()), name: '' }
 

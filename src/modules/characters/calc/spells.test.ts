@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { zumber } from '../fixtures/zumber'
 import type { CharacterSheet } from '../schema/sheet'
 import type { Spell } from '../schema/spells'
-import { isSpellReady, spellcasting } from './spells'
+import { isSpellReady, matchesSpellFilter, spellcasting, visibleLevels } from './spells'
 
 let n = 0
 const spell = (change: Partial<Spell> = {}): Spell => ({
@@ -83,5 +83,31 @@ describe('magias preparadas', () => {
 
   test('no limite não está acima', () => {
     expect(spellcasting(withSpells([spell()], 1), 'zumber-1')).toMatchObject({ prepared: 1, max: 1, over: false })
+  })
+})
+
+describe('filtro e círculos da lista', () => {
+  const list = [
+    spell({ level: 0, prepared: false }),
+    spell({ level: 1, prepared: false }),
+    spell({ level: 1, prepared: true, concentration: true }),
+    spell({ level: 2, prepared: false, alwaysPrepared: true, ritual: true }),
+  ]
+  const count = (filter: Parameters<typeof matchesSpellFilter>[1]) => list.filter((item) => matchesSpellFilter(item, filter)).length
+
+  test.each([['all', 4], ['prepared', 3], ['concentration', 1], ['ritual', 1]] as const)('%s', (filter, expected) => {
+    expect(count(filter)).toBe(expected)
+  })
+
+  test('um círculo aparece se tiver magia ou espaço', () => {
+    const sheet = withSpells([spell({ level: 0 }), spell({ level: 3 })])
+    sheet.spellcasting.slots['1'].total = 2
+    expect(visibleLevels(sheet)).toEqual([0, 1, 3])
+  })
+
+  test('sem magia nem espaço, nenhum círculo', () => {
+    const sheet = withSpells([])
+    for (const slot of Object.values(sheet.spellcasting.slots)) slot.total = 0
+    expect(visibleLevels(sheet)).toEqual([])
   })
 })

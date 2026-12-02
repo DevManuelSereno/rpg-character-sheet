@@ -1,8 +1,12 @@
 // Termos de D&D em pt-BR, num lugar só.
 import type { HitPointStatus } from './calc/defense'
+import type { ItemFilter } from './calc/inventory'
+import type { SpellFilter } from './calc/spells'
+import type { AboutField } from './actions/story'
 import type { Attack, Feature, Resource } from './schema/combat'
 import type { Ability, Rules } from './schema/common'
 import type { ClassEntry } from './schema/identity'
+import type { Coin, Item } from './schema/inventory'
 import type { DistanceUnit, WeightUnit } from './schema/sheet'
 import { SKILL_IDS, type SkillId } from './schema/stats'
 import type { Condition } from './schema/story'
@@ -178,3 +182,59 @@ export const PART_LABELS: Record<string, string> = {
 
 export const classLine = ({ name, subclass, level }: ClassEntry): string =>
   [name.trim() || 'Classe sem nome', subclass.trim() && `(${subclass.trim()})`, level].filter(Boolean).join(' ')
+
+export const ITEM_TYPE_LABELS: Record<Item['type'], string> = {
+  gear: 'Item',
+  weapon: 'Arma',
+  armor: 'Armadura',
+  shield: 'Escudo',
+  consumable: 'Consumível',
+  tool: 'Ferramenta',
+}
+
+export const ARMOR_CATEGORY_LABELS = { light: 'Leve', medium: 'Média', heavy: 'Pesada' } as const
+
+/** moedas na ordem do menor para o maior valor; a sigla é a das regras em pt-BR */
+export const COIN_LABELS: Record<Coin, { name: string; short: string }> = {
+  cp: { name: 'Cobre', short: 'PC' },
+  sp: { name: 'Prata', short: 'PP' },
+  ep: { name: 'Electrum', short: 'PE' },
+  gp: { name: 'Ouro', short: 'PO' },
+  pp: { name: 'Platina', short: 'PL' },
+}
+
+export const ITEM_FILTERS: { id: ItemFilter; label: string }[] = [
+  { id: 'all', label: 'Tudo' },
+  { id: 'equipped', label: 'Equipados' },
+  { id: 'weapon', label: 'Armas' },
+  { id: 'protection', label: 'Proteção' },
+  { id: 'consumable', label: 'Consumíveis' },
+]
+
+export const SPELL_FILTERS: { id: SpellFilter; label: string }[] = [
+  { id: 'all', label: 'Tudo' },
+  { id: 'prepared', label: 'Preparadas' },
+  { id: 'concentration', label: 'Concentração' },
+  { id: 'ritual', label: 'Ritual' },
+]
+
+/** as origens da aba Características, na ordem da tela */
+export const FEATURE_SECTIONS: { id: Feature['source']; title: string }[] = [
+  { id: 'class', title: 'Classe' },
+  { id: 'species', title: 'Espécie' },
+  { id: 'feat', title: 'Talentos' },
+  { id: 'item', title: 'Itens' },
+  { id: 'other', title: 'Outras' },
+]
+
+/** campos curtos do Sobre, na ordem da tela */
+export const ABOUT_TRAITS: [AboutField, string][] = [
+  ['gender', 'Gênero'], ['age', 'Idade'], ['height', 'Altura'], ['weight', 'Peso'], ['size', 'Tamanho'],
+  ['eyes', 'Olhos'], ['skin', 'Pele'], ['hair', 'Cabelo'], ['faith', 'Fé'],
+]
+
+/** textos longos do Sobre, um bloco cada */
+export const ABOUT_BLOCKS: [AboutField, string][] = [
+  ['appearance', 'Aparência'], ['traits', 'Traços de personalidade'], ['ideals', 'Ideais'], ['bonds', 'Vínculos'],
+  ['flaws', 'Defeitos'], ['backstory', 'História'], ['extra', 'Informações adicionais'],
+]

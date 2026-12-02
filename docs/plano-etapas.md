@@ -17,7 +17,7 @@
 | 5 | **Protótipo de alta fidelidade** (Next.js, dados mockados) | feito: aprovada por enquanto em 2026-12-01 (`local/plano-fase-5.md`) |
 | 6 | Infraestrutura: Supabase, Vercel e login | feito em 2026-12-01 (`docs/plano-fase-6.md`) |
 | 7 | Persistência: banco, dashboard e autosave | feito em 2026-12-01 (`docs/plano-fase-7.md`; importação do navegador adiada) |
-| 8 | Ficha completa integrada ao banco | — |
+| 8 | Ficha completa integrada ao banco | feito em 2026-12-02, falta o roteiro no navegador (`docs/plano-fase-8.md`) |
 | 9 | Imagens (Storage) | — |
 | 10 | Refinamento e exportação para PDF (fim do MVP) | — |
 | P1+ | Pós-MVP: fontes externas, inventário → ataques, efeitos, rolagem, mobile | — |

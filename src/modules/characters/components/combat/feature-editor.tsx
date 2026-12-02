@@ -5,7 +5,7 @@ import { SelectField, TextArea, TextField } from '../../../../components/ui/fiel
 import { InlineEditor } from '../../../../components/ui/inline-editor'
 import { removeFeature, saveFeature } from '../../actions/records'
 import { featureToForm, parseFeatureForm, type FeatureForm } from '../../forms/feature'
-import { COST_LABELS, SOURCE_LABELS, type CombatCost } from '../../labels'
+import { COST_LABELS, RULES_LABELS, SOURCE_LABELS, type CombatCost } from '../../labels'
 import type { Feature } from '../../schema/combat'
 import { useEditor } from '../../state/editor-provider'
 import { useSheet } from '../../state/sheet-provider'
@@ -16,13 +16,17 @@ type Props = {
   /** a seção em que o editor está aberto, para onde o foco volta */
   section: CombatCost
   onDone: (focusId: string, section: CombatCost) => void
+  /** na aba Características o custo pode ser "nenhum", e o foco volta ao "+" da origem */
+  features?: { addId: string; editId: string }
 }
 
-export function FeatureEditor({ base, isNew, section, onDone }: Props) {
+export function FeatureEditor({ base, isNew, section, onDone, features }: Props) {
   const { sheet, apply } = useSheet()
   const editor = useEditor()
   const [form, setForm] = useState(() => featureToForm(base))
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const pencil = features?.editId ?? `edit-feature-${base.id}`
 
   const set = <K extends keyof FeatureForm>(field: K, value: FeatureForm[K]) => {
     setForm((current) => ({ ...current, [field]: value }))
@@ -34,7 +38,7 @@ export function FeatureEditor({ base, isNew, section, onDone }: Props) {
     if (!result.ok) return setErrors(result.errors)
     // o custo pode ter mudado: o foco segue o registro para a seção nova
     const target = result.value.cost === 'none' ? section : result.value.cost
-    if (apply((current) => saveFeature(current, result.value))) onDone(`edit-feature-${base.id}`, target)
+    if (apply((current) => saveFeature(current, result.value))) onDone(pencil, target)
   }
 
   return (
@@ -45,16 +49,18 @@ export function FeatureEditor({ base, isNew, section, onDone }: Props) {
       errors={errors}
       onChange={editor.change}
       onSubmit={submit}
-      onCancel={() => onDone(isNew ? `add-${section}` : `edit-feature-${base.id}`, section)}
+      onCancel={() => onDone(isNew ? (features?.addId ?? `add-${section}`) : pencil, section)}
       remove={
         isNew
           ? undefined
           : {
               name: base.name,
-              note: 'Ela também sai de Características.',
+              note: features
+                ? base.cost !== 'none' ? 'Ela também sai do Combate.' : undefined
+                : 'Ela também sai de Características.',
               onConfirm: () => {
                 apply((current) => removeFeature(current, base.id))
-                onDone(`add-${section}`, section)
+                onDone(features?.addId ?? `add-${section}`, section)
               },
             }
       }
@@ -64,7 +70,7 @@ export function FeatureEditor({ base, isNew, section, onDone }: Props) {
         <SelectField
           label="Custo"
           value={form.cost}
-          options={Object.entries(COST_LABELS)}
+          options={features ? [['none', 'Nenhum'], ...Object.entries(COST_LABELS)] : Object.entries(COST_LABELS)}
           onChange={(e) => set('cost', e.target.value as FeatureForm['cost'])}
         />
         <SelectField
@@ -73,11 +79,23 @@ export function FeatureEditor({ base, isNew, section, onDone }: Props) {
           options={Object.entries(SOURCE_LABELS)}
           onChange={(e) => set('source', e.target.value as FeatureForm['source'])}
         />
+        <TextField
+          label="Detalhe da origem"
+          placeholder="Mago 3"
+          value={form.sourceDetail}
+          onChange={(e) => set('sourceDetail', e.target.value)}
+        />
         <SelectField
           label="Gasta recurso"
           value={form.resourceId}
           options={[['', 'Nenhum'], ...sheet.resources.map((resource) => [resource.id, resource.name] as const)]}
           onChange={(e) => set('resourceId', e.target.value)}
+        />
+        <SelectField
+          label="Regras"
+          value={form.rules}
+          options={Object.entries(RULES_LABELS)}
+          onChange={(e) => set('rules', e.target.value as FeatureForm['rules'])}
         />
       </div>
       <TextArea label="Descrição" value={form.description} onChange={(e) => set('description', e.target.value)} />
